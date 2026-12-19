@@ -26,7 +26,15 @@ import type {
 import { summarise, summariseNotifications } from "./analytics";
 import { db } from "./mock/db";
 
-export const API_MODE = (import.meta.env.VITE_API_MODE as string | undefined) ?? "mock";
+/**
+ * "http" talks to the real API; "mock" runs the in-browser demo.
+ * The live domain uses the real API; preview links and local runs use the demo
+ * unless VITE_API_MODE says otherwise.
+ */
+const LIVE_HOSTS = ["ymrcounselling.com", "www.ymrcounselling.com"];
+export const API_MODE: "http" | "mock" =
+  (import.meta.env.VITE_API_MODE as "http" | "mock" | undefined) ??
+  (typeof window !== "undefined" && LIVE_HOSTS.includes(window.location.hostname) ? "http" : "mock");
 
 const wait = (min = 180, max = 520) => new Promise((r) => setTimeout(r, min + Math.random() * (max - min)));
 const clone = <T,>(v: T): T => structuredClone(v);

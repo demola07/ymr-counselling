@@ -1,12 +1,9 @@
 /**
  * Pre-launch mode: the public site is live but nothing collects data yet.
  *
- * On the real domain, while the portal still runs on demo data
- * (VITE_API_MODE=mock), the three forms and the staff portal show an
- * "opening soon" page instead of pretending to save. Preview deployments keep
- * the full demo so the team can review it. Connecting the real API
- * (VITE_API_MODE=http) switches the domain to live automatically.
- * VITE_LAUNCH_MODE=prelaunch|live overrides all of this.
+ * On the real domain the portal now uses the real API, so this is off. Set
+ * VITE_LAUNCH_MODE=prelaunch to bring the "opening soon" pages back (e.g. if
+ * the API has to be taken down), or VITE_API_MODE=mock on the real domain.
  */
 import { API_MODE } from "@/data/api";
 
