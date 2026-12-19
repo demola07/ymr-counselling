@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -10,6 +10,7 @@ import { PortalLayout } from "@/components/portal/PortalLayout";
 import { EditionProvider } from "@/context/EditionContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Home from "@/pages/public/Home";
+import { IS_PRELAUNCH } from "@/config/launch";
 
 const Counselling = lazy(() => import("@/pages/public/Counselling"));
 const NewBeliever = lazy(() => import("@/pages/public/NewBeliever"));
@@ -18,6 +19,7 @@ const Login = lazy(() => import("@/pages/public/Login"));
 const Signup = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.Signup })));
 const NotFound = lazy(() => import("@/pages/public/NotFound"));
 const PrintConvertCard = lazy(() => import("@/pages/public/PrintConvertCard"));
+const Prelaunch = lazy(() => import("@/pages/public/Prelaunch"));
 
 const Overview = lazy(() => import("@/pages/portal/Overview"));
 const Capture = lazy(() => import("@/pages/portal/Capture"));
@@ -47,23 +49,28 @@ export default function App() {
                 <Suspense fallback={<FlameLoader fullscreen />}>
                   <Routes>
                     <Route path="/" element={<Home />} />
-                    <Route path="/counselling" element={<Counselling />} />
-                    <Route path="/new-believer" element={<NewBeliever />} />
-                    <Route path="/join" element={<JoinTeam />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/signup" element={<Signup />} />
+                    {/* Pre-launch: forms and portal show "opening soon" until the real API is connected (see config/launch.ts) */}
+                    <Route path="/counselling" element={IS_PRELAUNCH ? <Prelaunch kind="counselling" /> : <Counselling />} />
+                    <Route path="/new-believer" element={IS_PRELAUNCH ? <Prelaunch kind="new-believer" /> : <NewBeliever />} />
+                    <Route path="/join" element={IS_PRELAUNCH ? <Prelaunch kind="join" /> : <JoinTeam />} />
+                    <Route path="/login" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <Login />} />
+                    <Route path="/signup" element={IS_PRELAUNCH ? <Prelaunch kind="join" /> : <Signup />} />
                     <Route path="/forms/convert" element={<PrintConvertCard />} />
                     {/* old links */}
-                    <Route path="/new-convert" element={<NewBeliever />} />
-                    <Route path="/add-counsellee" element={<Counselling />} />
-                    <Route path="/counselor-registration" element={<JoinTeam />} />
+                    <Route path="/new-convert" element={<Navigate to="/new-believer" replace />} />
+                    <Route path="/add-counsellee" element={<Navigate to="/counselling" replace />} />
+                    <Route path="/counselor-registration" element={<Navigate to="/join" replace />} />
 
                     <Route
                       path="/portal"
                       element={
-                        <RequireAuth>
-                          <PortalLayout />
-                        </RequireAuth>
+                        IS_PRELAUNCH ? (
+                          <Navigate to="/login" replace />
+                        ) : (
+                          <RequireAuth>
+                            <PortalLayout />
+                          </RequireAuth>
+                        )
                       }
                     >
                       <Route index element={<Overview />} />

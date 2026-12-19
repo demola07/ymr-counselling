@@ -13,10 +13,10 @@ import QRCode from "qrcode";
 import { ArrowLeft, Printer, Scissors } from "lucide-react";
 import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
+import { PUBLIC_SITE_URL as PUBLIC_URL } from "@/config/launch";
 
 type Layout = "a4-3up" | "single";
 
-const PUBLIC_URL = ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) || window.location.origin).replace(/\/$/, "");
 const INK = "#1a1410";
 
 /* ---------- print primitives (mm / pt so print is exact) ---------- */
