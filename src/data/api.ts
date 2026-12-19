@@ -31,14 +31,34 @@ export const API_MODE = (import.meta.env.VITE_API_MODE as string | undefined) ??
 const wait = (min = 180, max = 520) => new Promise((r) => setTimeout(r, min + Math.random() * (max - min)));
 const clone = <T,>(v: T): T => structuredClone(v);
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status = 400,
-  ) {
-    super(message);
-  }
+export { ApiError } from "./errors";
+import { ApiError } from "./errors";
+import { createHttpApi } from "./httpApi";
+
+/** One sign-up form for the counselling team: profile, experience and a password. */
+export interface SignupInput {
+  name: string;
+  email: string;
+  phone_number: string | null;
+  password: string;
+  gender: StaffMember["gender"];
+  state: string | null;
+  country?: string | null;
+  denomination?: string | null;
+  years_of_experience?: number;
+  has_certification?: boolean;
+  specialties?: string[];
+  will_attend?: boolean;
 }
+
+export interface PublicCounsellingResult {
+  reference: string;
+  first_name: string;
+  phone_number: string;
+  preferred_mode: string;
+}
+
+type PublicPerson = Partial<Omit<Convert, "id" | "kind" | "notes" | "created_at">> & { name: string; phone_number: string };
 
 export interface Session {
   token: string;
@@ -73,7 +93,7 @@ export interface SendPayload {
 
 /* ------------------------------------------------------------------ */
 
-export const api = {
+const mockApi = {
   auth: {
     async login(email: string, password: string): Promise<Session> {
       await wait(400, 800);
@@ -89,7 +109,7 @@ export const api = {
       const u = db.staff.find((s) => s.id === userId);
       return u ? clone(u) : null;
     },
-    async signup(input: { name: string; email: string; phone_number: string; password: string; gender: StaffMember["gender"]; state: string | null }) {
+    async signup(input: SignupInput) {
       await wait(500, 900);
       if (db.staff.some((s) => s.email.toLowerCase() === input.email.toLowerCase()))
         throw new ApiError("An account with this email already exists.", 409);
@@ -102,13 +122,13 @@ export const api = {
         role: "user",
         status: "pending",
         state: input.state,
-        country: "Nigeria",
-        denomination: null,
-        years_of_experience: 0,
-        has_certification: false,
-        specialties: [],
+        country: input.country ?? "Nigeria",
+        denomination: input.denomination ?? null,
+        years_of_experience: input.years_of_experience ?? 0,
+        has_certification: input.has_certification ?? false,
+        specialties: input.specialties ?? [],
         editions: [CURRENT_YEAR],
-        will_attend: true,
+        will_attend: input.will_attend ?? true,
         avatar_url: null,
         created_at: new Date().toISOString(),
         last_active_at: null,
@@ -126,6 +146,13 @@ export const api = {
       if (current !== expected) throw new ApiError("Your current password is incorrect.", 400);
       db.log.passwords[userId] = next;
       db.persist();
+    },
+    async forgotPassword(_email: string) {
+      await wait(400, 700); // the real API emails a link; nothing to do in the demo
+    },
+    async setupPassword(_token: string, _password: string): Promise<Session> {
+      await wait();
+      throw new ApiError("Setup links only work on the live portal.", 400);
     },
   },
 
@@ -275,36 +302,31 @@ export const api = {
       db.log.created.staff.unshift(m);
       db.persist();
       audit(actor, "invited", `${m.name} as ${m.role}`, "access");
-      return clone(m);
+      return { staff: clone(m), setupLink: `${window.location.origin}/setup-password?token=demo-${m.id}` as string | null };
     },
-    /** Public "join the counselling team" application. */
-    async apply(input: Partial<StaffMember> & { name: string; email: string }) {
-      await wait(500, 900);
-      const m: StaffMember = {
-        id: uid("stf_"),
-        name: input.name,
-        email: input.email.toLowerCase(),
-        phone_number: input.phone_number ?? null,
-        gender: input.gender ?? null,
-        role: "user",
-        status: "pending",
-        state: input.state ?? null,
-        country: input.country ?? "Nigeria",
-        denomination: input.denomination ?? null,
-        years_of_experience: input.years_of_experience ?? 0,
-        has_certification: input.has_certification ?? false,
-        specialties: input.specialties ?? [],
-        editions: [CURRENT_YEAR],
-        will_attend: input.will_attend ?? true,
-        avatar_url: null,
-        created_at: new Date().toISOString(),
-        last_active_at: null,
-      };
-      db.staff.unshift(m);
-      db.log.created.staff.unshift(m);
-      db.persist();
-      audit(m.name, "applied to join", "the counselling team", "access");
-      return clone(m);
+    async setupLink(id: string) {
+      await wait(200, 400);
+      return `${window.location.origin}/setup-password?token=demo-${id}`;
+    },
+  },
+
+  /** Forms on the public website. */
+  public: {
+    async counselling(input: Omit<Counsellee, "id" | "kind" | "notes" | "created_at" | "status" | "assigned_to" | "session_at" | "counsellor_comments" | "reference" | "topics" | "urgency" | "edition" | "source"> & { topics?: string[]; consent: boolean }): Promise<PublicCounsellingResult> {
+      const { consent: _consent, ...rest } = input;
+      const c = await mockApi.counsellees.create({ ...rest, edition: CURRENT_YEAR, source: "web-form" }, "Website");
+      return { reference: c.reference, first_name: c.name.split(" ")[0] ?? c.name, phone_number: c.phone_number ?? "", preferred_mode: c.preferred_mode };
+    },
+    async newBeliever(input: PublicPerson & { online: boolean; availability_for_follow_up: boolean }) {
+      const c = await mockApi.converts.create(
+        {
+          gender: null, email: null, date_of_birth: null, age_group: null, relationship_status: null, country: "Nigeria", state: null, address: null,
+          nearest_bus_stop: null, is_student: false, school: null, occupation: null, denomination: null,
+          ...input, edition: CURRENT_YEAR, source: "web-form",
+        } as Parameters<typeof mockApi.converts.create>[0],
+        "Website",
+      );
+      return { first_name: c.name.split(" ")[0] ?? c.name };
     },
   },
 
@@ -491,6 +513,11 @@ export const api = {
     },
   },
 };
+
+export type ApiShape = typeof mockApi;
+
+/** The portal's single data boundary: the in-browser demo, or the real API. */
+export const api: ApiShape = API_MODE === "http" ? createHttpApi() : mockApi;
 
 /** Keyword triage that stands in for the AI classifier in mock mode. */
 export function triage(text: string, chosen?: string[]) {

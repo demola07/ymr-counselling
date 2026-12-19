@@ -1,6 +1,6 @@
 /** Super-admin pages: access & roles, editions; plus the activity log and profile. */
 import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Clock, KeyRound, MinusCircle, Plus, ShieldCheck, UserPlus, X } from "lucide-react";
+import { Check, CheckCircle2, Clock, Copy, KeyRound, Link2, MinusCircle, Plus, ShieldCheck, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { PERMISSION_MATRIX, ROLE_LABEL, ROLE_PERMISSIONS } from "@/auth/permissions";
@@ -13,7 +13,7 @@ import { EDITION_SIZES } from "@/data/mock/seed";
 import { api, ApiError } from "@/data/api";
 import { resetMockDb } from "@/data/mock/db";
 import { useActivity, useInvalidate, useStaff } from "@/hooks/queries";
-import { fmtAgo, fmtDate, fmtDateTime, fmtNum } from "@/lib/format";
+import { fmtAgo, fmtDate, fmtDateTime, fmtNum, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Role, StaffMember } from "@/types";
 
@@ -24,6 +24,7 @@ export function Access() {
   const invalidate = useInvalidate();
   const [role, setRole] = useState<Role | "all">("all");
   const [invite, setInvite] = useState(false);
+  const [link, setLink] = useState<{ name: string; url: string; phone: string | null } | null>(null);
   const [form, setForm] = useState({ name: "", email: "", role: "user" as Role });
 
   const pending = (staff.data ?? []).filter((s) => s.status === "pending");
@@ -90,9 +91,27 @@ export function Access() {
       className: "text-right",
       cell: (s) =>
         s.id !== user?.id && (
-          <Button size="sm" variant="ghost" onClick={() => patch(s, { status: s.status === "active" ? "deactivated" : "active" }, s.status === "active" ? `Deactivated ${s.name}` : `Reactivated ${s.name}`)}>
-            {s.status === "active" ? "Deactivate" : "Reactivate"}
-          </Button>
+          <span className="inline-flex gap-1">
+            {s.status === "active" && s.has_password === false && (
+              <Button
+                size="sm"
+                variant="outline"
+                title="They were approved but never set a password"
+                onClick={async () => {
+                  try {
+                    setLink({ name: s.name, url: await api.staff.setupLink(s.id), phone: s.phone_number });
+                  } catch (e) {
+                    toast.error(e instanceof ApiError ? e.message : "Couldn't create a link");
+                  }
+                }}
+              >
+                <Link2 className="mr-1 h-3.5 w-3.5" /> Setup link
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => patch(s, { status: s.status === "active" ? "deactivated" : "active" }, s.status === "active" ? `Deactivated ${s.name}` : `Reactivated ${s.name}`)}>
+              {s.status === "active" ? "Deactivate" : "Reactivate"}
+            </Button>
+          </span>
         ),
     },
   ];
@@ -190,22 +209,62 @@ export function Access() {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground">They'll get an email to set a password. (In mock mode, the demo password works.)</p>
+            <p className="text-xs text-muted-foreground">You'll get a one-time link (valid 3 days) to send them, so they can choose their password.</p>
           </div>
           <DialogFooter>
             <Button
               disabled={!form.name || !/@/.test(form.email)}
               onClick={async () => {
-                await api.staff.invite(form, user!.name);
-                await invalidate();
-                toast.success(`Invited ${form.name}`);
-                setInvite(false);
-                setForm({ name: "", email: "", role: "user" });
+                try {
+                  const r = await api.staff.invite(form, user!.name);
+                  await invalidate();
+                  setInvite(false);
+                  if (r.setupLink) setLink({ name: form.name, url: r.setupLink, phone: null });
+                  else toast.success(`Invited ${form.name}`);
+                  setForm({ name: "", email: "", role: "user" });
+                } catch (e) {
+                  toast.error(e instanceof ApiError ? e.message : "Couldn't invite them");
+                }
               }}
             >
               Send invite
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!link} onOpenChange={(o) => !o && setLink(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Setup link for {link?.name}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">Send this to them privately. It works once and expires in 3 days; it lets them choose a password and sign straight in.</p>
+          <div className="flex gap-2">
+            <input readOnly value={link?.url ?? ""} className="h-10 min-w-0 flex-1 rounded-lg border bg-muted px-3 font-mono text-xs" onFocus={(e) => e.currentTarget.select()} aria-label="Setup link" />
+            <Button
+              variant="outline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(link?.url ?? "");
+                  toast.success("Link copied");
+                } catch {
+                  toast.error("Couldn't copy: select the link and copy it");
+                }
+              }}
+            >
+              <Copy className="mr-1.5 h-4 w-4" /> Copy
+            </Button>
+          </div>
+          {link?.phone && (
+            <a
+              className="text-sm font-semibold text-ember-text hover:underline"
+              href={`${whatsappLink(link.phone)}?text=${encodeURIComponent(`Hi ${link.name.split(" ")[0]}, here's your link to set up your YMR Counselling portal password: ${link.url}`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Send it on WhatsApp →
+            </a>
+          )}
         </DialogContent>
       </Dialog>
     </>

@@ -86,6 +86,8 @@ export interface StaffMember {
   avatar_url: string | null;
   created_at: string;
   last_active_at: string | null;
+  /** False for approved people who never set a password (live API only). */
+  has_password?: boolean;
 }
 
 export type Channel = "email" | "sms" | "whatsapp";

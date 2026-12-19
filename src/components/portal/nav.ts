@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import type { Permission } from "@/auth/permissions";
+import { FEATURES } from "@/config/features";
 
 export interface NavItem {
   to: string;
@@ -22,7 +23,7 @@ export interface NavItem {
   end?: boolean;
 }
 
-export const NAV: NavItem[] = [
+export const NAV: NavItem[] = ([
   { to: "/portal", label: "Overview", icon: LayoutDashboard, group: "Work", end: true },
   { to: "/portal/capture", label: "AI Capture", icon: ScanLine, perm: "capture:use", group: "Work" },
   { to: "/portal/converts", label: "Converts", icon: Sparkles, perm: "converts:read", group: "Work" },
@@ -34,4 +35,4 @@ export const NAV: NavItem[] = [
   { to: "/portal/activity", label: "Activity log", icon: Activity, perm: "analytics:read", group: "Insight" },
   { to: "/portal/access", label: "Access & roles", icon: ShieldCheck, perm: "access:manage", group: "Admin" },
   { to: "/portal/editions", label: "Editions", icon: CalendarRange, perm: "editions:manage", group: "Admin" },
-];
+] as NavItem[]).filter((n) => n.to !== "/portal/notifications" || FEATURES.notifications);

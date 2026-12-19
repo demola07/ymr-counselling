@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { BookOpen, Church, MessageCircle } from "lucide-react";
 import { Chips, Field, FormShell, NavButtons, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
-import { CURRENT_YEAR } from "@/config/editions";
 import { AGE_GROUPS, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
-import { api } from "@/data/api";
+import { toast } from "sonner";
+import { ApiError, api } from "@/data/api";
 import type { AgeGroup, Gender } from "@/types";
 import { isEmail, isPhone, useStepForm } from "./useStepForm";
 
@@ -52,9 +52,7 @@ export default function NewBeliever() {
     if (!f.last) return void f.next();
     setBusy(true);
     try {
-      const rec = await api.converts.create(
-        {
-          edition: CURRENT_YEAR,
+      const rec = await api.public.newBeliever({
           name: v.name.trim(),
           gender: (v.gender || null) as Gender | null,
           email: v.email.trim() || null,
@@ -72,11 +70,10 @@ export default function NewBeliever() {
           denomination: v.denomination || null,
           online: v.online,
           availability_for_follow_up: v.availability_for_follow_up,
-          source: "web-form",
-        },
-        "Web form",
-      );
-      setDone(rec.name.split(" ")[0] ?? "friend");
+      });
+      setDone(rec.first_name || "friend");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "We couldn't send your details. Please try again.");
     } finally {
       setBusy(false);
     }

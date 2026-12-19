@@ -9,6 +9,8 @@ interface AuthValue {
   user: StaffMember | null;
   ready: boolean;
   login: (email: string, password: string) => Promise<StaffMember>;
+  /** Start a session from a token the API already issued (e.g. after setting a password from a link). */
+  adoptSession: (s: Session) => void;
   logout: () => void;
   can: (p: Permission) => boolean;
   refresh: () => Promise<void>;
@@ -44,16 +46,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const s = await api.auth.login(email, password);
+  const adoptSession = useCallback((s: Session) => {
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
     } catch {
       /* private mode — session lasts for this tab only */
     }
     setUser(s.user);
-    return s.user;
   }, []);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const s = await api.auth.login(email, password);
+      adoptSession(s);
+      return s.user;
+    },
+    [adoptSession],
+  );
 
   const logout = useCallback(() => {
     try {
@@ -71,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, ready, login, logout, refresh, can: (p) => can(user?.role, p) }),
-    [user, ready, login, logout, refresh],
+    () => ({ user, ready, login, adoptSession, logout, refresh, can: (p) => can(user?.role, p) }),
+    [user, ready, login, adoptSession, logout, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

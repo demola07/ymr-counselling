@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { Chips, Field, FormShell, NavButtons, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
-import { CURRENT_YEAR } from "@/config/editions";
 import { AGE_GROUPS, COUNSELLING_TOPICS, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
-import { api } from "@/data/api";
-import type { AgeGroup, Counsellee, Gender } from "@/types";
+import { toast } from "sonner";
+import { ApiError, api, type PublicCounsellingResult } from "@/data/api";
+import type { AgeGroup, Gender } from "@/types";
 import { isEmail, isPhone, useStepForm } from "./useStepForm";
 
 const STEPS = ["About you", "Where you're from", "How we can help", "Review"];
@@ -47,7 +47,7 @@ export default function Counselling() {
     ],
   );
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<Counsellee | null>(null);
+  const [done, setDone] = useState<PublicCounsellingResult | null>(null);
   const v = f.values;
 
   const submit = async (e: React.FormEvent) => {
@@ -56,9 +56,7 @@ export default function Counselling() {
     if (!f.validateCurrent()) return;
     setBusy(true);
     try {
-      const rec = await api.counsellees.create(
-        {
-          edition: CURRENT_YEAR,
+      const rec = await api.public.counselling({
           name: v.name.trim(),
           gender: (v.gender || null) as Gender | null,
           email: v.email.trim() || null,
@@ -74,14 +72,14 @@ export default function Counselling() {
           school: null,
           occupation: v.occupation || null,
           denomination: v.denomination || null,
-          source: "web-form",
           counselling_reason: v.counselling_reason.trim(),
           topics: v.topics,
           preferred_mode: v.preferred_mode,
-        },
-        "Web form",
-      );
+          consent: v.consent,
+      });
       setDone(rec);
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "We couldn't send your request. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -102,7 +100,7 @@ export default function Counselling() {
       {done ? (
         <SuccessCard title="We've got you." reference={done.reference}>
           <p>
-            Thank you, {done.name.split(" ")[0]}. A counsellor will reach out on <strong className="text-fg">{done.phone_number}</strong> within 48 hours
+            Thank you, {done.first_name}. A counsellor will reach out on <strong className="text-fg">{done.phone_number}</strong> within 48 hours
             {done.preferred_mode === "In person at YMR" ? " to set a time at the Counselling Tent, Old Auditorium." : "."}
           </p>
           <p className="text-sm">Keep your reference — quote it if you call or walk in during the retreat.</p>

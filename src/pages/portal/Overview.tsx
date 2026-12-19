@@ -8,6 +8,7 @@ import { Funnel, IntakeTrend, Legend, SERIES } from "@/components/charts/Charts"
 import { Avatar, FOLLOW_UP_META, Panel, StatCard, StatusPill, UrgencyPill } from "@/components/portal/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ordinal } from "@/config/editions";
+import { FEATURES } from "@/config/features";
 import { useEdition } from "@/context/EditionContext";
 import { useActivity, useConverts, useCounsellees, useSummary } from "@/hooks/queries";
 import { firstName, fmtAgo, fmtNum, fmtPct } from "@/lib/format";
@@ -68,7 +69,7 @@ export default function Overview() {
                   <HeartHandshake className="h-4 w-4" /> Assign requests
                 </Link>
               )}
-              {can("notifications:send") && (
+              {can("notifications:send") && FEATURES.notifications && (
                 <Link to="/portal/notifications?tab=compose" className="btn-ghost-gold !py-2.5">
                   <Megaphone className="h-4 w-4" /> Send a message
                 </Link>

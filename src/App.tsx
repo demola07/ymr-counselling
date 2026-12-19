@@ -11,12 +11,15 @@ import { EditionProvider } from "@/context/EditionContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Home from "@/pages/public/Home";
 import { IS_PRELAUNCH } from "@/config/launch";
+import { FEATURES } from "@/config/features";
+import { ComingSoon } from "@/components/portal/ComingSoon";
 
 const Counselling = lazy(() => import("@/pages/public/Counselling"));
 const NewBeliever = lazy(() => import("@/pages/public/NewBeliever"));
 const JoinTeam = lazy(() => import("@/pages/public/JoinTeam"));
 const Login = lazy(() => import("@/pages/public/Login"));
-const Signup = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.Signup })));
+const ForgotPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.ForgotPassword })));
+const SetupPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.SetupPassword })));
 const NotFound = lazy(() => import("@/pages/public/NotFound"));
 const PrintConvertCard = lazy(() => import("@/pages/public/PrintConvertCard"));
 const Prelaunch = lazy(() => import("@/pages/public/Prelaunch"));
@@ -54,7 +57,9 @@ export default function App() {
                     <Route path="/new-believer" element={IS_PRELAUNCH ? <Prelaunch kind="new-believer" /> : <NewBeliever />} />
                     <Route path="/join" element={IS_PRELAUNCH ? <Prelaunch kind="join" /> : <JoinTeam />} />
                     <Route path="/login" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <Login />} />
-                    <Route path="/signup" element={IS_PRELAUNCH ? <Prelaunch kind="join" /> : <Signup />} />
+                    <Route path="/signup" element={<Navigate to="/join" replace />} />
+                    <Route path="/forgot-password" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <ForgotPassword />} />
+                    <Route path="/setup-password" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <SetupPassword />} />
                     <Route path="/forms/convert" element={<PrintConvertCard />} />
                     {/* old links */}
                     <Route path="/new-convert" element={<Navigate to="/new-believer" replace />} />
@@ -79,7 +84,7 @@ export default function App() {
                       <Route path="counsellees" element={<RequireAuth permission="counsellees:read"><Counsellees /></RequireAuth>} />
                       <Route path="team" element={<RequireAuth permission="team:read"><Team /></RequireAuth>} />
                       <Route path="analytics" element={<RequireAuth permission="analytics:read"><Analytics /></RequireAuth>} />
-                      <Route path="notifications" element={<RequireAuth permission="notifications:history"><Notifications /></RequireAuth>} />
+                      <Route path="notifications" element={<RequireAuth permission="notifications:history">{FEATURES.notifications ? <Notifications /> : <ComingSoon title="Notifications" />}</RequireAuth>} />
                       <Route path="exports" element={<RequireAuth permission="exports:use"><Exports /></RequireAuth>} />
                       <Route path="activity" element={<RequireAuth permission="analytics:read"><ActivityLog /></RequireAuth>} />
                       <Route path="access" element={<RequireAuth permission="access:manage"><Access /></RequireAuth>} />
