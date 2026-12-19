@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Mail, MessageCircle, Phone, Printer } from "lucide-react";
+import { ArrowUpRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { FormShell } from "@/components/forms/FormKit";
 import { useCountdown } from "@/components/brand/Countdown";
 import { SITE } from "@/config/site";
@@ -57,8 +57,8 @@ const COPY: Record<Kind, { image: string; eyebrow: string; title: React.ReactNod
     ),
     verse: "Let all things be done decently and in order.",
     verseRef: "1 Corinthians 14:40",
-    heading: "Opening in the next few days",
-    body: "The new staff portal for the counselling and follow-up team is being connected to its database. Sign-in opens shortly — team members will be told as soon as it's ready.",
+    heading: "Coming soon",
+    body: "",
   },
 };
 
@@ -70,12 +70,14 @@ export default function Prelaunch({ kind }: { kind: Kind }) {
   return (
     <FormShell image={c.image} eyebrow={c.eyebrow} title={c.title} verse={c.verse} verseRef={c.verseRef}>
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="py-6 lg:py-16">
+        {kind !== "portal" && (
         <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" /> Opening soon
           {countdown.phase === "before" && <span className="font-normal normal-case tracking-normal text-fg/60">· {countdown.days} days to YMR</span>}
         </span>
-        <h2 className="mt-6 font-display text-4xl font-bold leading-tight">{c.heading}</h2>
-        <p className="mt-4 text-lg leading-relaxed text-fg/70">{c.body}</p>
+        )}
+        <h2 className={kind === "portal" ? "font-display text-5xl font-bold leading-tight" : "mt-6 font-display text-4xl font-bold leading-tight"}>{c.heading}</h2>
+        {c.body && <p className="mt-4 text-lg leading-relaxed text-fg/70">{c.body}</p>}
 
         {kind !== "portal" && (
           <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -88,16 +90,6 @@ export default function Prelaunch({ kind }: { kind: Kind }) {
             <a href={`mailto:${SITE.email}`} className="btn-ghost-gold !justify-start !py-3.5 sm:col-span-2">
               <Mail className="h-4 w-4" /> {SITE.email}
             </a>
-          </div>
-        )}
-
-        {kind === "portal" && (
-          <div className="mt-8 rounded-2xl border border-fg/10 bg-fg/[0.03] p-5">
-            <p className="font-semibold">Preparing for the retreat?</p>
-            <p className="mt-1 text-sm text-fg/65">The New Believer cards for the altar are ready to print now.</p>
-            <Link to="/forms/convert" className="btn-ghost-gold mt-4 !py-2.5">
-              <Printer className="h-4 w-4" /> Print New Believer cards
-            </Link>
           </div>
         )}
 
