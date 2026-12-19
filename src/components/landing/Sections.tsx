@@ -239,6 +239,95 @@ export function Route() {
   );
 }
 
+/* ---------------- the counselling team ---------------- */
+export function Team() {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const toggle = () => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused) {
+      v.muted = false;
+      void v.play();
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
+  };
+  return (
+    <section id="team" className="relative scroll-mt-24 border-t border-fg/5 bg-canvas py-24 sm:py-32">
+      <div className="container">
+        <div className="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <Reveal>
+            <p className="eyebrow text-ember-text">The team</p>
+            <h2 className="mt-4 font-display text-4xl font-bold leading-tight sm:text-6xl">The people in the Counselling Tent.</h2>
+          </Reveal>
+          <Reveal delay={0.1}>
+            <p className="max-w-lg text-lg text-fg/65 lg:ml-auto">
+              Pastors, ministers and trained volunteers who give their retreat to listen, pray and walk with every person who reaches out — at the altar, in the tent and long after.
+            </p>
+          </Reveal>
+        </div>
+
+        <div className="mt-14 grid gap-4 lg:grid-cols-12">
+          <Reveal className="dark relative overflow-hidden rounded-3xl border border-fg/10 text-fg lg:col-span-8">
+            <img
+              src="/team/counselling-team.jpg"
+              alt="The YMR Counselling and Follow-up team together in the auditorium"
+              loading="lazy"
+              width={1080}
+              height={810}
+              className="aspect-[4/3] w-full object-cover"
+            />
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-6 pt-20">
+              <p className="font-display text-xl font-bold">Counselling &amp; Follow-up</p>
+              <p className="text-sm text-fg/65">Young Ministers Retreat</p>
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.1} className="dark relative mx-auto w-full max-w-sm overflow-hidden rounded-3xl border border-fg/10 text-fg lg:col-span-4 lg:max-w-none">
+            <video
+              ref={video}
+              src="/videos/counselling-department.mp4"
+              poster="/team/counselling-department-poster.jpg"
+              className="aspect-[464/832] w-full cursor-pointer object-cover object-top lg:absolute lg:inset-0 lg:aspect-auto lg:h-full"
+              playsInline
+              preload="none"
+              onClick={toggle}
+              onEnded={() => setPlaying(false)}
+            />
+            <div className={cn("pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent transition", playing && "opacity-0")} />
+            <button
+              onClick={toggle}
+              className="group absolute bottom-6 left-6 flex items-center gap-4 text-left"
+              aria-label={playing ? "Pause video" : "Play the counselling department video"}
+            >
+              <span className="relative flex h-14 w-14 items-center justify-center rounded-full bg-ember text-ink">
+                {!playing && <span className="absolute inset-0 rounded-full bg-ember animate-pulse-ring" />}
+                {playing ? <Pause className="relative h-5 w-5" /> : <Play className="relative ml-1 h-5 w-5" />}
+              </span>
+              {!playing && (
+                <span>
+                  <span className="block font-display text-lg font-bold">Meet the team</span>
+                  <span className="text-sm text-fg/60">1 min</span>
+                </span>
+              )}
+            </button>
+          </Reveal>
+        </div>
+
+        <Reveal className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="max-w-xl text-fg/65">Called to listen? Counsellors and follow-up volunteers are briefed and prayed over before the retreat.</p>
+          <Link to="/join" className="btn-ghost-gold shrink-0">
+            Join the counselling team <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------- ministers ---------------- */
 export function Ministers() {
   const convener = MINISTERS.find((m) => m.role === "Convener")!;

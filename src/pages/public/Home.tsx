@@ -1,6 +1,6 @@
 import { Hero } from "@/components/landing/Hero";
 import { PublicShell } from "@/components/landing/PublicShell";
-import { Decade, Doors, Faq, Marquee, Ministers, Moments, Route, Scripture, Stats, Venue } from "@/components/landing/Sections";
+import { Decade, Doors, Faq, Marquee, Ministers, Moments, Route, Scripture, Stats, Team, Venue } from "@/components/landing/Sections";
 
 export default function Home() {
   return (
@@ -10,6 +10,7 @@ export default function Home() {
       <Doors />
       <Scripture />
       <Route />
+      <Team />
       <Ministers />
       <Stats />
       <Decade />
