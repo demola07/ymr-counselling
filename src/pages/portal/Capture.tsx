@@ -66,7 +66,7 @@ export default function Capture() {
       setItems((xs) => [...fresh, ...xs]);
       // Cards dropped together are one upload in the activity log
       const batch = uid("up_");
-      // Read three at a time, like the API's worker pool
+      // Read five at a time; the API queues reads across everyone so Claude isn't overloaded
       const queue = list.map((f, i) => ({ f, id: fresh[i]!.id }));
       const worker = async () => {
         for (let job = queue.shift(); job; job = queue.shift()) {
@@ -79,7 +79,7 @@ export default function Capture() {
           }
         }
       };
-      await Promise.all([worker(), worker(), worker()]);
+      await Promise.all(Array.from({ length: Math.min(5, queue.length) }, worker));
     },
     [year],
   );
