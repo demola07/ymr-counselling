@@ -32,9 +32,12 @@ function TopStrip() {
               <span className="text-fg">{c.days}</span>d <span className="text-fg">{String(c.hours).padStart(2, "0")}</span>h to go
             </span>
           )}
-          <a href={SITE.registerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-fg hover:text-brand">
-            Register for YMR <ArrowUpRight className="h-3 w-3" />
-          </a>
+          {c.phase === "live" && <span className="font-semibold text-ember-text">Live · Day {c.dayOfEvent} · Visit the counselling stand</span>}
+          {c.phase !== "after" && (
+            <a href={SITE.registerUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold text-fg hover:text-brand">
+              Register for YMR <ArrowUpRight className="h-3 w-3" />
+            </a>
+          )}
         </p>
       </div>
     </div>

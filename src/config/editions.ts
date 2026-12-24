@@ -27,6 +27,9 @@ export const editionByYear = (year: number) => EDITIONS.find((e) => e.year === y
 /** Event start in West Africa Time (UTC+1). */
 export const EVENT_START = new Date("2026-12-26T09:00:00+01:00");
 export const EVENT_END = new Date("2026-12-30T23:59:00+01:00");
+/** Each retreat day starts at 7am Lagos time: "Day 2" begins at 7am on Dec 27, and so on. */
+export const DAY_ONE_START = new Date("2026-12-26T07:00:00+01:00");
+export const EVENT_DAYS = 5;
 
 export const ordinal = (n: number) => {
   const s = ["th", "st", "nd", "rd"];

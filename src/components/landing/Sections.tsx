@@ -20,7 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Reveal } from "@/components/brand/Reveal";
-import { Countdown } from "@/components/brand/Countdown";
+import { Countdown, useCountdown } from "@/components/brand/Countdown";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { EDITIONS } from "@/config/editions";
 import { MINISTERS, SITE } from "@/config/site";
@@ -663,6 +663,7 @@ export function Faq() {
 
 /* ---------------- venue + final CTA ---------------- */
 export function Venue() {
+  const { phase } = useCountdown();
   return (
     <section className="relative overflow-hidden bg-canvas py-24 sm:py-32">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(246,139,30,.18),transparent_60%)]" />
@@ -691,9 +692,11 @@ export function Venue() {
           </div>
           <div className="flex flex-col items-center gap-6 lg:items-end">
             <Countdown />
-            <a href={SITE.registerUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-fg/70 underline-offset-4 hover:text-brand hover:underline">
-              Not registered for YMR 2026 yet? Register ↗
-            </a>
+            {phase === "before" && (
+              <a href={SITE.registerUrl} target="_blank" rel="noreferrer" className="text-sm font-semibold text-fg/70 underline-offset-4 hover:text-brand hover:underline">
+                Not registered for YMR 2026 yet? Register ↗
+              </a>
+            )}
           </div>
         </div>
       </div>

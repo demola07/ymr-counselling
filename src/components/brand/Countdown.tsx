@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { EVENT_END, EVENT_START } from "@/config/editions";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { CURRENT_YEAR, DAY_ONE_START, EVENT_DAYS, EVENT_END, EVENT_START } from "@/config/editions";
+import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
 
 function parts(ms: number) {
@@ -14,22 +17,47 @@ export function useCountdown() {
     return () => clearInterval(t);
   }, []);
   const phase = now < EVENT_START.getTime() ? "before" : now <= EVENT_END.getTime() ? "live" : "after";
-  return { phase, ...parts(EVENT_START.getTime() - now), dayOfEvent: Math.floor((now - EVENT_START.getTime()) / 86400_000) + 1 } as const;
+  const day = Math.floor((now - DAY_ONE_START.getTime()) / 86400_000) + 1;
+  return { phase, ...parts(EVENT_START.getTime() - now), dayOfEvent: Math.min(EVENT_DAYS, Math.max(1, day)) } as const;
 }
 
 export function Countdown({ className, size = "lg" }: { className?: string; size?: "sm" | "lg" }) {
   const c = useCountdown();
   if (c.phase === "live")
     return (
-      <div className={cn("inline-flex items-center gap-3 rounded-full border border-ember/40 bg-ember/10 px-5 py-2.5", className)}>
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ember opacity-75" />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ember" />
-        </span>
-        <span className="font-semibold">Live now — Day {c.dayOfEvent} of 5</span>
+      <div className={cn("flex flex-col items-center gap-4 text-center lg:items-end lg:text-right", className)}>
+        <div className="inline-flex items-center gap-3 rounded-full border border-ember/40 bg-ember/10 px-5 py-2.5">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ember opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ember" />
+          </span>
+          <span className="font-semibold">
+            Live now — Day {c.dayOfEvent} of {EVENT_DAYS}
+          </span>
+        </div>
+        {size === "lg" && (
+          <div className="glass max-w-sm rounded-2xl px-5 py-4">
+            <p className="font-display text-xl font-bold">Need to talk to someone?</p>
+            <p className="mt-1 text-sm text-fg/70">Come to the counselling stand at the {SITE.venue} during counselling hours. A counsellor will be glad to sit with you.</p>
+            <Link to="/counselling" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+              Or book a session here <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        )}
       </div>
     );
-  if (c.phase === "after") return null;
+  if (c.phase === "after")
+    return size === "lg" ? (
+      <div className={cn("glass max-w-sm rounded-2xl px-6 py-5 text-center lg:text-right", className)}>
+        <p className="eyebrow text-ember-text">YMR {CURRENT_YEAR} is a wrap</p>
+        <p className="mt-2 font-display text-3xl font-black leading-tight">
+          See you at <span className="text-metal">YMR {CURRENT_YEAR + 1}</span>
+        </p>
+        <Link to="/counselling" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+          Still need to talk? Request counselling <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    ) : null;
   const units = [
     ["Days", c.days],
     ["Hours", c.hours],
