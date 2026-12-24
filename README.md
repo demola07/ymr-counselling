@@ -9,27 +9,28 @@ The public site and staff portal for the Counselling & Follow-up team of Young M
 ## Run it
 
 ```bash
-cp .env.example .env
-docker compose up -d --build
+npm install
+npm run dev          # http://localhost:5173, mock data in the browser
+npm run typecheck
+npm run build
 ```
 
-- Web (Vite, hot reload): http://localhost:8080
-- Postgres 16: `localhost:5433`. The schema in `db/init/001_schema.sql` loads on first start.
-- Production-like build behind nginx: `docker compose --profile prod up -d web-prod` → http://localhost:8081
+To run against a local API, start the backend (`ai-data-capture-portal-api`) and set `VITE_API_MODE=http` and `VITE_API_URL=http://localhost:8000/api` in `.env.local` (see `.env.example`).
 
-Without Docker: `npm install && npm run dev`.
+Hosting is Vercel: every push to `main` deploys ymrcounselling.com. The GitHub "Build check" workflow typechecks and builds each push so a broken commit shows up.
 
 ### Demo accounts (mock mode)
 
-The portal runs on an in-browser mock API until the FastAPI rebuild lands (`VITE_API_MODE=mock`). Demo logins for each role are in `src/auth/mockUsers.ts`, and the login page has one-click buttons for them in mock mode. Changes you make are kept in the browser. **Editions → Reset mock database** clears them.
+Away from ymrcounselling.com the portal uses an in-browser mock API. Demo logins for each role are in `src/auth/mockUsers.ts`, and the login page has one-click buttons for them. Changes are kept in the browser; **Editions → Reset mock database** clears them.
 
 ## Roles
 
 | | Counsellor (`user`) | Admin | Super admin |
 |---|:-:|:-:|:-:|
 | View converts, AI capture | ✓ | ✓ | ✓ |
-| Edit converts & counsellees, team, analytics, notification history, exports | | ✓ | ✓ |
-| Send notifications, edit templates, manage access & editions | | | ✓ |
+| Their own counsellees: details, calls, session reports | ✓ | ✓ | ✓ |
+| All converts & counsellees, assigning, team, analytics, exports | | ✓ | ✓ |
+| Messages, templates, access & editions, settings, Ask the data | | | ✓ |
 
 The matrix lives in `src/auth/permissions.ts`. The API must enforce the same rules.
 
@@ -38,14 +39,13 @@ The matrix lives in `src/auth/permissions.ts`. The API must enforce the same rul
 ```
 src/
   config/       editions, site facts & ministers, messaging providers
-  data/api.ts   the single data boundary (mock today, HTTP later)
+  data/api.ts   the data boundary: mock in the browser, or httpApi.ts for the real API
   data/mock/    deterministic seed data + localStorage change-log
   data/analytics.ts  aggregations (mirror these in SQL on the API)
   auth/         session, permissions, route guard
   components/   brand (embers, skyline, nations burst), landing, portal kit, charts
   pages/public  Home, Counselling, NewBeliever, JoinTeam, Login/Signup
   pages/portal  Overview, Capture, Converts, Counsellees, Team, Analytics, Notifications, Exports, Admin
-db/init/        target Postgres schema (editions, staff, converts, counsellees, timeline, notifications…)
 ```
 
 ## Assets

@@ -27,3 +27,6 @@ dist-ssr
 # print files for the printer, kept locally (re-create from /forms/convert in local dev)
 print-files/
 print/
+
+# Local env (Vite reads .env.local / .env)
+.env
