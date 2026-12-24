@@ -126,7 +126,7 @@ const VERSES = [
   { text: "Bear ye one another's burdens, and so fulfil the law of Christ.", ref: "Galatians 6:2" },
   { text: "His name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", ref: "Isaiah 9:6" },
 ];
-const HOLD_MS = 9000;
+const HOLD_MS = 5000;
 
 export function Scripture() {
   const ref = useRef<HTMLDivElement>(null);
@@ -215,13 +215,13 @@ function Verse({ verse, active, shown, reduce }: { verse: { text: string; ref: s
       transition={{ duration: reduce ? 0 : 0.6, ease: "easeOut" }}
     >
       <blockquote className="font-display text-3xl font-semibold leading-[1.25] sm:text-5xl lg:text-6xl">
-        <motion.p initial={false} animate={active ? "in" : "out"} variants={{ in: { transition: { staggerChildren: reduce ? 0 : 0.07 } }, out: {} }}>
+        <motion.p initial={false} animate={active ? "in" : "out"} variants={{ in: { transition: { staggerChildren: reduce ? 0 : 0.035 } }, out: {} }}>
           {words.map((w, n) => (
             <motion.span
               key={n}
               className="mr-[0.25em] inline-block text-fg"
               variants={{ in: { opacity: 1, y: 0, filter: "blur(0px)" }, out: reduce ? { opacity: 1 } : { opacity: 0.12, y: 8, filter: "blur(4px)" } }}
-              transition={{ duration: reduce ? 0 : 0.5, ease: "easeOut" }}
+              transition={{ duration: reduce ? 0 : 0.35, ease: "easeOut" }}
             >
               {w}
             </motion.span>
