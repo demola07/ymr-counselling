@@ -175,7 +175,7 @@ function CardFront({ qr }: { qr: string }) {
 
 /* ---------- the card: back (keep this side) ---------- */
 
-function CardBack() {
+function CardBack({ qr }: { qr: string }) {
   return (
     <article className="card relative flex h-[99mm] w-[210mm] overflow-hidden bg-white" style={{ color: INK }}>
       <div className="flex w-[78mm] flex-col justify-between bg-[#1a1410] px-[8mm] py-[7mm] text-white">
@@ -207,16 +207,25 @@ function CardBack() {
             </li>
           ))}
         </ol>
-        <div className="mt-auto flex items-end justify-between gap-[4mm] border-t-[0.25mm] border-[#d9cfc3] pt-[2.5mm]">
-          <div className="text-[6.5pt] leading-relaxed text-[#4a423b]">
-            <p className="font-semibold text-[#1a1410]">Need to talk? Counselling Tent, Old Auditorium.</p>
-            <p>
-              {SITE.email} · {SITE.phones[0]}
+        <div className="mt-auto flex items-stretch gap-[3.5mm] rounded-[1.2mm] bg-[#f7f1e8] p-[2.6mm]">
+          {qr && (
+            <div className="shrink-0 self-center rounded-[0.8mm] bg-white p-[1.4mm]">
+              <img src={qr} alt="QR code to the counselling form" className="h-[16mm] w-[16mm]" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-[7.6pt] font-medium italic leading-snug text-[#1a1410]">“Without counsel purposes are disappointed: but in the multitude of counsellors they are established.”</p>
+            <p className="mt-[0.4mm] text-[5.8pt] font-semibold text-[#b65a00]">Proverbs 15:22</p>
+            <p className="mt-[1.2mm] text-[6.8pt] font-bold leading-snug text-[#1a1410]">Talk to a counsellor today. Register at ymrcounselling.com/counselling or scan this code.</p>
+            <p className="mt-[0.4mm] text-[6pt] leading-snug text-[#4a423b]">
+              Or come to the Counselling Tent, Old Auditorium · {SITE.email} · {SITE.phones[0]}
             </p>
           </div>
-          <div className="flex items-center gap-[1.2mm] rounded-[0.8mm] border-[0.3mm] border-[#2b241f] px-[1.4mm] py-[0.6mm]">
-            <span className="text-[6pt] font-bold uppercase tracking-[0.12em]">Card No.</span>
-            <span className="h-[4mm] w-[14mm] border-b-[0.25mm] border-dotted border-[#2b241f]" />
+          <div className="flex shrink-0 items-end">
+            <div className="flex items-center gap-[1.2mm] rounded-[0.8mm] border-[0.3mm] border-[#2b241f] bg-white px-[1.4mm] py-[0.6mm]">
+              <span className="text-[6pt] font-bold uppercase tracking-[0.12em]">Card No.</span>
+              <span className="h-[4mm] w-[12mm] border-b-[0.25mm] border-dotted border-[#2b241f]" />
+            </div>
           </div>
         </div>
       </div>
@@ -245,13 +254,15 @@ export default function PrintConvertCard() {
   const [layout, setLayout] = useState<Layout>(params.get("layout") === "single" ? "single" : "a4-3up");
   const [withBack, setWithBack] = useState(params.get("back") === "1");
   const [qr, setQr] = useState("");
+  const [qrCounsel, setQrCounsel] = useState("");
   const target = `${PUBLIC_URL}/new-believer`;
+  const counselTarget = `${PUBLIC_URL}/counselling`;
 
   useEffect(() => {
-    QRCode.toDataURL(target, { margin: 0, width: 220, errorCorrectionLevel: "M", color: { dark: INK, light: "#ffffff" } })
-      .then(setQr)
-      .catch(() => setQr(""));
-  }, [target]);
+    const opts = { margin: 0, width: 260, errorCorrectionLevel: "M" as const, color: { dark: INK, light: "#ffffff" } };
+    QRCode.toDataURL(target, opts).then(setQr).catch(() => setQr(""));
+    QRCode.toDataURL(counselTarget, opts).then(setQrCounsel).catch(() => setQrCounsel(""));
+  }, [target, counselTarget]);
 
   // @page must be a real stylesheet rule, so inject one for the chosen layout
   useEffect(() => {
@@ -268,10 +279,10 @@ export default function PrintConvertCard() {
 
   const pages = useMemo(() => {
     const front = <CardFront qr={qr} />;
-    const back = <CardBack />;
+    const back = <CardBack qr={qrCounsel} />;
     if (layout === "single") return withBack ? [front, back] : [front];
     return withBack ? [<A4Sheet key="f">{front}</A4Sheet>, <A4Sheet key="b">{back}</A4Sheet>] : [<A4Sheet key="f">{front}</A4Sheet>];
-  }, [layout, withBack, qr]);
+  }, [layout, withBack, qr, qrCounsel]);
 
   return (
     <div className="print-root min-h-screen bg-[#e9e4dc] text-[#1a1410]">
