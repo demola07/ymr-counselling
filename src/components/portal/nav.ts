@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Megaphone,
   ScanLine,
+  Settings,
   ShieldCheck,
   Sparkles,
   UsersRound,
@@ -35,4 +36,5 @@ export const NAV: NavItem[] = ([
   { to: "/portal/activity", label: "Activity log", icon: Activity, perm: "analytics:read", group: "Insight" },
   { to: "/portal/access", label: "Access & roles", icon: ShieldCheck, perm: "access:manage", group: "Admin" },
   { to: "/portal/editions", label: "Editions", icon: CalendarRange, perm: "editions:manage", group: "Admin" },
+  { to: "/portal/settings", label: "Settings", icon: Settings, perm: "access:manage", group: "Admin" },
 ] as NavItem[]).filter((n) => n.to !== "/portal/notifications" || FEATURES.notifications);

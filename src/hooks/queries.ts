@@ -13,6 +13,7 @@ export const qk = {
   templates: ["templates"] as const,
   activity: ["activity"] as const,
   exports: ["exports"] as const,
+  settings: ["settings"] as const,
 };
 
 export const useConverts = () => {
@@ -35,6 +36,7 @@ export const useBatches = (y?: number) => useQuery({ queryKey: qk.batches(y), qu
 export const useNotifSummary = (y?: number) =>
   useQuery({ queryKey: qk.notifSummary(y), queryFn: () => api.notifications.summary(y) });
 export const useTemplates = () => useQuery({ queryKey: qk.templates, queryFn: () => api.notifications.templates() });
+export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.settings.get(), staleTime: 30_000 });
 export const useActivity = () => useQuery({ queryKey: qk.activity, queryFn: () => api.activity.list(40) });
 
 /** Invalidate everything derived from records after a write. */

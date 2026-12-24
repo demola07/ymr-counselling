@@ -1,21 +1,23 @@
-/** Super-admin pages: access & roles, editions; plus the activity log and profile. */
+/** Super-admin pages: access & roles, editions, settings; plus the activity log and profile. */
 import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Clock, Copy, KeyRound, Link2, MinusCircle, Plus, ShieldCheck, UserPlus, X } from "lucide-react";
+import { Check, CheckCircle2, Clock, Copy, KeyRound, Link2, Loader2, MinusCircle, Plus, ScanLine, ShieldCheck, UserPlus, X } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { PERMISSION_MATRIX, ROLE_LABEL, ROLE_PERMISSIONS } from "@/auth/permissions";
 import { DataTable, FilterSelect, type Column } from "@/components/portal/DataTable";
 import { Avatar, PageHeader, Panel } from "@/components/portal/kit";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CURRENT_YEAR, EDITIONS, ordinal } from "@/config/editions";
 import { EDITION_SIZES } from "@/data/mock/seed";
 import { api, ApiError } from "@/data/api";
 import { resetMockDb } from "@/data/mock/db";
-import { useActivity, useInvalidate, useStaff } from "@/hooks/queries";
+import { qk, useActivity, useInvalidate, useSettings, useStaff } from "@/hooks/queries";
 import { fmtAgo, fmtDate, fmtDateTime, fmtNum, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Role, StaffMember } from "@/types";
+import type { AppSettings, CaptureModel, Role, StaffMember } from "@/types";
 
 /* ---------------- Access & roles ---------------- */
 export function Access() {
@@ -374,6 +376,110 @@ export function ActivityLog() {
         ]}
         initialSort={{ key: "at", dir: "desc" }}
       />
+    </>
+  );
+}
+
+/* ---------------- Settings ---------------- */
+// Tokens to read one card: a 1600 px phone photo plus instructions in, the fields out (a live test card used 1,720 in / 160 out)
+const CARD_TOKENS = { input: 3200, output: 400 };
+const per100Cards = (m: CaptureModel) => (100 * (CARD_TOKENS.input * m.input_per_mtok + CARD_TOKENS.output * m.output_per_mtok)) / 1e6;
+const usd = (n: number) => `$${n.toFixed(2)}`;
+
+export function Settings() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const { data, isLoading } = useSettings();
+  const [saving, setSaving] = useState<null | keyof AppSettings>(null);
+
+  const change = async (patch: Partial<Pick<AppSettings, "capture_enabled" | "capture_model">>, done: string) => {
+    setSaving(Object.keys(patch)[0] as keyof AppSettings);
+    try {
+      qc.setQueryData(qk.settings, await api.settings.update(patch, user!.name));
+      void qc.invalidateQueries({ queryKey: qk.activity });
+      toast.success(done);
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn't save that. Try again.");
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  return (
+    <>
+      <PageHeader title="Settings" description="Portal-wide switches. Only super admins can change these, and every change is recorded in the activity log." />
+      {isLoading || !data ? (
+        <div className="panel h-40 animate-pulse" />
+      ) : (
+        <div className="grid max-w-3xl gap-5">
+          <Panel title="AI data capture" description="The AI Capture page, where the team photographs paper cards and Claude reads them.">
+            <div className="flex items-start gap-4">
+              <span className={cn("mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", data.capture_enabled ? "bg-ember/15 text-ember" : "bg-muted text-muted-foreground")}>
+                <ScanLine className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-semibold">
+                    AI data capture is {data.capture_enabled ? <span className="text-status-good">on</span> : <span className="text-status-critical">off</span>}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    {saving === "capture_enabled" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+                    <Switch
+                      checked={data.capture_enabled}
+                      disabled={!!saving}
+                      aria-label="AI data capture"
+                      onCheckedChange={(on) => change({ capture_enabled: on }, on ? "AI data capture is on" : "AI data capture is off")}
+                    />
+                  </div>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {data.capture_enabled
+                    ? "Anyone on the team can upload card photos for Claude to read, and save them to the database."
+                    : "No one can upload cards or save from the AI Capture page until you turn it back on."}{" "}
+                  Records already saved, and the forms on the website, aren't affected.
+                </p>
+              </div>
+            </div>
+          </Panel>
+
+          <Panel title="Card-reader model" description="Which Claude model reads the cards. A cheaper model keeps costs down; a stronger one copes better with messy handwriting.">
+            <div role="radiogroup" aria-label="Card-reader model" className="grid gap-2">
+              {data.capture_models.map((m, i) => {
+                const on = m.id === data.capture_model;
+                return (
+                  <button
+                    key={m.id}
+                    role="radio"
+                    aria-checked={on}
+                    disabled={!!saving}
+                    onClick={() => !on && change({ capture_model: m.id }, `Cards will be read by ${m.label}`)}
+                    className={cn("flex items-start gap-3 rounded-xl border p-3.5 text-left transition", on ? "border-ember bg-ember/10 ring-1 ring-ember/40" : "hover:border-ember/50")}
+                  >
+                    <span className={cn("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2", on ? "border-ember" : "border-muted-foreground/40")}>
+                      {on && <span className="h-2 w-2 rounded-full bg-ember" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2 font-semibold">
+                        {m.label}
+                        {i === 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Default</span>}
+                        {saving === "capture_model" && on && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">{m.summary}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-semibold tabular">≈ {usd(per100Cards(m))}</span>
+                      <span className="block text-[11px] text-muted-foreground">per 100 cards</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              Estimates assume one phone photo per card. The real cost depends on the photo and the handwriting, and is billed to the Anthropic account that owns the API key.
+            </p>
+          </Panel>
+        </div>
+      )}
     </>
   );
 }

@@ -183,4 +183,22 @@ export interface ExtractedForm {
   fields: PersonFields;
   confidence: Record<string, number>; // 0..1 per field
   duplicateOf: { id: string; name: string; reason: string } | null;
+  /** Why the AI couldn't read it, when status is "error" */
+  error?: string;
+}
+
+/** A Claude model the card reader can use. Prices are USD per million tokens. */
+export interface CaptureModel {
+  id: string;
+  label: string;
+  summary: string;
+  input_per_mtok: number;
+  output_per_mtok: number;
+}
+
+/** Portal-wide switches a super admin controls in Settings. */
+export interface AppSettings {
+  capture_enabled: boolean;
+  capture_model: string;
+  capture_models: CaptureModel[];
 }

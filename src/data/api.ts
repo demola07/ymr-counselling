@@ -8,21 +8,7 @@ import { defaultProvider, smsPages } from "@/config/providers";
 import { COUNSELLING_TOPICS } from "@/config/site";
 import { MOCK_PASSWORD } from "@/auth/mockUsers";
 import { createRng, uid } from "@/lib/rng";
-import type {
-  ActivityEvent,
-  Audience,
-  Channel,
-  Convert,
-  Counsellee,
-  ExportRecord,
-  ExtractedForm,
-  MessageTemplate,
-  NotificationBatch,
-  NotificationRecipient,
-  Role,
-  StaffMember,
-  TimelineEntry,
-} from "@/types";
+import type { ActivityEvent, Audience, Channel, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, NotificationRecipient, Role, StaffMember, TimelineEntry, AppSettings } from "@/types";
 import { summarise, summariseNotifications } from "./analytics";
 import { db } from "./mock/db";
 
@@ -106,6 +92,16 @@ export interface SendPayload {
 }
 
 /* ------------------------------------------------------------------ */
+
+export const CAPTURE_OFF = "AI data capture is turned off. A super admin can turn it back on in Settings.";
+
+/** Same models and prices as the API's list (app/services/app_settings.py). */
+export const CAPTURE_MODELS: AppSettings["capture_models"] = [
+  { id: "claude-opus-5-6", label: "Claude Opus 5.6", summary: "Most accurate on hard-to-read handwriting", input_per_mtok: 4, output_per_mtok: 20 },
+  { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6", summary: "Fast and accurate, about half the cost of Opus", input_per_mtok: 2, output_per_mtok: 10 },
+  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", summary: "Cheapest and fastest, fine for neat handwriting", input_per_mtok: 0.1, output_per_mtok: 0.5 },
+];
+const mockSettings: AppSettings = { capture_enabled: true, capture_model: "claude-opus-5-6", capture_models: CAPTURE_MODELS };
 
 const mockApi = {
   auth: {
@@ -484,9 +480,32 @@ const mockApi = {
     },
   },
 
+  settings: {
+    /** Mock of GET /api/settings */
+    async get(): Promise<AppSettings> {
+      await wait(80, 160);
+      return clone(mockSettings);
+    },
+    /** Mock of PATCH /api/settings (super admins only) */
+    async update(patch: Partial<Pick<AppSettings, "capture_enabled" | "capture_model">>, actor: string): Promise<AppSettings> {
+      await wait(150, 300);
+      if (patch.capture_enabled !== undefined && patch.capture_enabled !== mockSettings.capture_enabled) {
+        audit(actor, patch.capture_enabled ? "turned on" : "turned off", "AI data capture", "access");
+      }
+      if (patch.capture_model && patch.capture_model !== mockSettings.capture_model) {
+        const m = mockSettings.capture_models.find((x) => x.id === patch.capture_model);
+        if (!m) throw new ApiError("Pick one of the listed Claude models.", 422);
+        audit(actor, `set the card reader to ${m.label} for`, "AI data capture", "access");
+      }
+      Object.assign(mockSettings, patch);
+      return clone(mockSettings);
+    },
+  },
+
   capture: {
     /** Mock of POST /api/capture/extract — reads one form image and returns fields with confidences. */
     async extract(file: File, kind: "convert" | "counsellee", edition: number): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
+      if (!mockSettings.capture_enabled) throw new ApiError(CAPTURE_OFF, 403);
       await wait(1400, 2600);
       const seed = [...file.name].reduce((s, ch) => s + ch.charCodeAt(0), file.size % 9973);
       const r = createRng(seed);

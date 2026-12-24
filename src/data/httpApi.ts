@@ -5,21 +5,11 @@
  * Ids: the API uses numbers; the portal uses prefixed strings so a record's
  * kind is always clear (cvt_12, csl_7, stf_3). This file converts both ways.
  */
-import type {
-  ActivityEvent,
-  Convert,
-  Counsellee,
-  ExportRecord,
-  ExtractedForm,
-  MessageTemplate,
-  NotificationBatch,
-  Role,
-  StaffMember,
-  TimelineEntry,
-} from "@/types";
+import type { ActivityEvent, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, Role, StaffMember, TimelineEntry, AppSettings } from "@/types";
 import type { EditionSummary } from "./analytics";
 import type { ApiShape, PublicCounsellingResult, Session } from "./api";
 import { ApiError } from "./errors";
+import { shrinkImage } from "@/lib/shrinkImage";
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) || "https://api.ymrcounselling.com/api").replace(/\/$/, "");
 const SESSION_KEY = "ymr-session";
@@ -245,10 +235,15 @@ export function createHttpApi(): ApiShape {
       saveTemplate: notYet("Message templates"),
     },
 
+    settings: {
+      get: () => request<AppSettings>("GET", "/settings"),
+      update: (patch, _actor) => request<AppSettings>("PATCH", "/settings", patch),
+    },
+
     capture: {
       async extract(file, kind, edition): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
         const form = new FormData();
-        form.append("files", file);
+        form.append("files", await shrinkImage(file));
         const rows = await request<Record<string, unknown>[]>("POST", "/capture/extract", undefined, { multipart: form });
         if (!rows.length) throw new ApiError("The AI couldn't read this form. Type it in instead.", 422);
         const { confidence, duplicate_of, ...fields } = rows[0] as { confidence?: Record<string, number>; duplicate_of?: ExtractedForm["duplicateOf"] } & Record<string, unknown>;

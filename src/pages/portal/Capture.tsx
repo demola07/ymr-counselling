@@ -1,14 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, RotateCcw, ScanLine, Trash2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, PowerOff, RotateCcw, ScanLine, Trash2, UploadCloud, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
+import { can } from "@/auth/permissions";
 import { PageHeader, Panel } from "@/components/portal/kit";
 import { Button } from "@/components/ui/button";
 import { AGE_GROUPS, NIGERIAN_STATES } from "@/config/site";
 import { useEdition } from "@/context/EditionContext";
-import { api } from "@/data/api";
-import { useInvalidate } from "@/hooks/queries";
+import { api, ApiError } from "@/data/api";
+import { useInvalidate, useSettings } from "@/hooks/queries";
 import { fmtNum } from "@/lib/format";
 import { uid } from "@/lib/rng";
 import { cn } from "@/lib/utils";
@@ -39,6 +41,9 @@ export default function Capture() {
   const [drag, setDrag] = useState(false);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const { data: settings } = useSettings();
+  const off = settings?.capture_enabled === false;
+  const reader = settings?.capture_models.find((m) => m.id === settings.capture_model)?.label;
 
   const update = (id: string, patch: Partial<ExtractedForm>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
@@ -65,8 +70,8 @@ export default function Capture() {
           try {
             const r = await api.capture.extract(job.f, kind, year);
             update(job.id, { ...r, status: "ready" });
-          } catch {
-            update(job.id, { status: "error" });
+          } catch (e) {
+            update(job.id, { status: "error", error: e instanceof ApiError ? e.message : "Couldn't read this card. Type it in below." });
           }
         }
       };
@@ -115,6 +120,8 @@ export default function Capture() {
       toast.success(`Saved ${fmtNum(approved.length)} ${kind === "convert" ? "converts" : "counsellees"} to YMR ${year}`);
       approved.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
       setItems((xs) => xs.filter((x) => x.status !== "approved"));
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "Couldn't save. Try again.");
     } finally {
       setSaving(false);
     }
@@ -123,7 +130,7 @@ export default function Capture() {
   return (
     <>
       <PageHeader
-        eyebrow={`Saving into YMR ${year}`}
+        eyebrow={`Saving into YMR ${year}${reader && !off ? ` · read by ${reader}` : ""}`}
         title="AI Capture"
         description="Snap or scan the paper cards from the altar and counselling tent. AI reads the handwriting; you check and approve."
         actions={
@@ -146,6 +153,24 @@ export default function Capture() {
         </div>
       )}
 
+      {off ? (
+        <div className="panel flex flex-col items-center px-6 py-12 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+            <PowerOff className="h-7 w-7" />
+          </span>
+          <p className="mt-4 text-lg font-semibold">AI data capture is turned off</p>
+          <p className="mt-1 max-w-md text-sm text-muted-foreground">
+            A super admin has paused uploading and saving cards here. Cards already saved are safe, and the forms on the website still work.
+          </p>
+          {can(user?.role, "access:manage") ? (
+            <Button asChild className="mt-5">
+              <Link to="/portal/settings">Turn it on in Settings</Link>
+            </Button>
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">Ask a super admin to turn it back on.</p>
+          )}
+        </div>
+      ) : (
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -180,6 +205,7 @@ export default function Capture() {
           <input ref={input} type="file" accept="image/*,application/pdf" capture="environment" multiple hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
         </div>
       </div>
+      )}
 
       {items.length > 0 && (
         <div className="sticky top-16 z-10 -mx-4 mt-6 flex flex-wrap items-center gap-3 border-y bg-background/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
@@ -284,6 +310,13 @@ function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChang
               </Button>
             </div>
           </div>
+
+          {item.status === "error" && (
+            <div className="mb-3 flex items-start gap-2 rounded-lg border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-xs">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-status-critical" />
+              <span>{item.error ?? "Couldn't read this card."} You can type the details in below.</span>
+            </div>
+          )}
 
           {item.duplicateOf && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-xs">

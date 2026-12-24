@@ -37,6 +37,7 @@ const Access = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default:
 const Editions = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Editions })));
 const ActivityLog = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.ActivityLog })));
 const Profile = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Profile })));
+const Settings = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Settings })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, retry: 1 } },
@@ -90,6 +91,7 @@ export default function App() {
                       <Route path="activity" element={<RequireAuth permission="analytics:read"><ActivityLog /></RequireAuth>} />
                       <Route path="access" element={<RequireAuth permission="access:manage"><Access /></RequireAuth>} />
                       <Route path="editions" element={<RequireAuth permission="editions:manage"><Editions /></RequireAuth>} />
+                      <Route path="settings" element={<RequireAuth permission="access:manage"><Settings /></RequireAuth>} />
                       <Route path="profile" element={<Profile />} />
                     </Route>
                     <Route path="*" element={<NotFound />} />
