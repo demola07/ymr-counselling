@@ -136,8 +136,9 @@ export function createHttpApi(): ApiShape {
         await request("POST", "/auth/forgot-password", { email });
       },
       async setupPassword(tokenValue, password) {
-        const r = await request<{ access_token: string; expires_at: string; user: ApiStaff }>("POST", "/auth/setup-password", { token: tokenValue, password });
-        return { token: r.access_token, user: mapStaff(r.user), expiresAt: Date.parse(r.expires_at) };
+        // No session comes back: the person signs in with the new password next
+        const r = await request<{ email?: string; user?: ApiStaff }>("POST", "/auth/setup-password", { token: tokenValue, password });
+        return { email: r.email ?? r.user?.email ?? "" };
       },
     },
 

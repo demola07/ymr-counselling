@@ -158,7 +158,7 @@ const mockApi = {
     async forgotPassword(_email: string) {
       await wait(400, 700); // the real API emails a link; nothing to do in the demo
     },
-    async setupPassword(_token: string, _password: string): Promise<Session> {
+    async setupPassword(_token: string, _password: string): Promise<{ email: string }> {
       await wait();
       throw new ApiError("Setup links only work on the live portal.", 400);
     },

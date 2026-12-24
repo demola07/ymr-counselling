@@ -218,7 +218,6 @@ export function ForgotPassword() {
 
 /** Opened from an invite or a forgot-password email: /setup-password?token=…[&reset=1] */
 export function SetupPassword() {
-  const { adoptSession } = useAuth();
   const nav = useNavigate();
   const params = new URLSearchParams(useLocation().search);
   const tokenValue = params.get("token") ?? "";
@@ -234,14 +233,10 @@ export function SetupPassword() {
     setBusy(true);
     setError(null);
     try {
-      const session = await api.auth.setupPassword(tokenValue, pw.password);
-      if (isReset) {
-        // After a reset, sign in again with the new password rather than being let straight in
-        nav("/login", { replace: true, state: { notice: "Password changed. Sign in with your new password.", email: session.user.email } });
-      } else {
-        adoptSession(session);
-        nav("/portal", { replace: true });
-      }
+      // Saving a password never signs anyone in: they sign in with it next
+      const { email } = await api.auth.setupPassword(tokenValue, pw.password);
+      const notice = isReset ? "Password changed. Sign in with your new password." : "Password set. Sign in to get started.";
+      nav("/login", { replace: true, state: { notice, email } });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -274,7 +269,7 @@ export function SetupPassword() {
             </p>
           )}
           <button type="submit" disabled={busy} className="btn-ember w-full !py-3.5 disabled:opacity-60">
-            {busy ? "Saving…" : isReset ? "Save new password" : "Save password and sign in"}
+            {busy ? "Saving…" : isReset ? "Save new password" : "Save password"}
           </button>
         </form>
       )}
