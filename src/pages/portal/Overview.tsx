@@ -29,7 +29,7 @@ export default function Overview() {
   const prev = useSummary(year - 1);
   const converts = useConverts();
   const counsellees = useCounsellees();
-  const activity = useActivity();
+  const activity = useActivity(can("analytics:read"));
   const s = summary.data;
   // A pre-event year compared with a finished one would read as a collapse, so hide deltas until the retreat starts
   const comparable = !(isCurrent && c.phase === "before");
@@ -121,7 +121,7 @@ export default function Overview() {
         </Panel>
         <Panel title="Follow-up journey" description="Converts reaching each stage">
           {s ? <Funnel data={s.funnel} /> : <Skeleton className="h-[220px]" />}
-          {s && s.unreachable > 0 && <p className="mt-4 text-xs text-muted-foreground">{fmtNum(s.unreachable)} marked unreachable after three attempts.</p>}
+          {s && s.unreachable > 0 && <p className="mt-4 text-xs text-muted-foreground">{fmtNum(s.unreachable)} marked unreachable by the follow-up team.</p>}
         </Panel>
       </div>
 
@@ -164,7 +164,7 @@ export default function Overview() {
         )}
 
         <Panel
-          className={cn(!can("counsellees:read") && "xl:col-span-2")}
+          className={cn(!can("counsellees:read") && "xl:col-span-3")}
           title="Latest converts"
           actions={
             <Link to="/portal/converts" className="text-xs font-semibold text-ember-text hover:underline">
@@ -197,6 +197,7 @@ export default function Overview() {
           </ul>
         </Panel>
 
+        {can("analytics:read") && (
         <Panel title="Team activity" description="What the team has been doing" bodyClassName="p-0">
           <ul className="scrollbar-thin max-h-[360px] divide-y overflow-y-auto">
             {(activity.data ?? []).slice(0, 12).map((a, i) => (
@@ -210,6 +211,7 @@ export default function Overview() {
             ))}
           </ul>
         </Panel>
+        )}
       </div>
 
       {can("team:read") && s && (

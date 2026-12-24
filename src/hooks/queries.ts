@@ -37,7 +37,7 @@ export const useNotifSummary = (y?: number) =>
   useQuery({ queryKey: qk.notifSummary(y), queryFn: () => api.notifications.summary(y) });
 export const useTemplates = () => useQuery({ queryKey: qk.templates, queryFn: () => api.notifications.templates() });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.settings.get(), staleTime: 30_000 });
-export const useActivity = () => useQuery({ queryKey: qk.activity, queryFn: () => api.activity.list(40) });
+export const useActivity = (enabled = true) => useQuery({ queryKey: qk.activity, queryFn: () => api.activity.list(40), enabled });
 
 /** Invalidate everything derived from records after a write. */
 export function useInvalidate() {

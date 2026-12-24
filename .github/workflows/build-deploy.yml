@@ -1,92 +1,26 @@
-name: Build and Deploy to Vercel
+name: Build check
 
+# Vercel's GitHub integration builds and deploys every push to main.
+# This only checks that the site still builds, so a broken commit shows up here.
 on:
   push:
     branches:
       - main
+  pull_request:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '18'
-          
+          node-version: '20'
+
       - name: Install Dependencies
         run: npm install
-        
+
       - name: Build
         run: npm run build
-        
-      # Upload build artifacts for deploy job
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-files
-          path: dist/
-
-  # deploy:
-  #   needs: build  # This ensures deploy only runs if build succeeds
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - name: Download Build Artifacts
-  #       uses: actions/download-artifact@v4
-  #       with:
-  #         name: build-files
-  #         path: dist/
-          
-  #     - name: Configure AWS Credentials
-  #       uses: aws-actions/configure-aws-credentials@v1
-  #       with:
-  #         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  #         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-  #         aws-region: ${{ secrets.AWS_REGION }}
-          
-  #     - name: Deploy to S3
-  #       run: |
-  #         aws s3 sync dist/ s3://${{ secrets.AWS_S3_BUCKET }} --delete
-      
-      # - name: Invalidate CloudFront Cache
-      #   run: |
-      #     aws cloudfront create-invalidation \
-      #       --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
-      #       --paths "/*"
-  
-  deploy:
-    needs: build  # This ensures deploy only runs if build succeeds
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          
-      - name: Install Dependencies
-        run: npm install
-        
-      - name: Install Vercel CLI
-        run: npm install --global vercel@latest
-        
-      - name: Pull Vercel Environment Information
-        env:
-          VERCEL_ORG_ID: ${{ secrets.PROD_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.PROD_VERCEL_PROJECT_ID }}
-        run: vercel pull --yes --environment=production --token=${{ secrets.PROD_VERCEL_TOKEN }}
-        
-      - name: Build Project Artifacts
-        env:
-          VERCEL_ORG_ID: ${{ secrets.PROD_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.PROD_VERCEL_PROJECT_ID }}
-        run: vercel build --prod --token=${{ secrets.PROD_VERCEL_TOKEN }}
-        
-      - name: Deploy Project Artifacts to Vercel
-        env:
-          VERCEL_ORG_ID: ${{ secrets.PROD_VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.PROD_VERCEL_PROJECT_ID }}
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.PROD_VERCEL_TOKEN }}

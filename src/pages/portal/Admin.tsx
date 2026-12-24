@@ -11,13 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CURRENT_YEAR, EDITIONS, ordinal } from "@/config/editions";
-import { EDITION_SIZES } from "@/data/mock/seed";
-import { api, ApiError } from "@/data/api";
+import { api, API_MODE, ApiError } from "@/data/api";
 import { resetMockDb } from "@/data/mock/db";
 import { qk, useActivity, useInvalidate, useSettings, useStaff } from "@/hooks/queries";
 import { fmtAgo, fmtDate, fmtDateTime, fmtNum, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { AppSettings, CaptureModel, Role, StaffMember } from "@/types";
+import type { AppSettings, Role, StaffMember } from "@/types";
 
 /* ---------------- Access & roles ---------------- */
 export function Access() {
@@ -283,9 +282,12 @@ export function Editions() {
         title="Editions"
         description="Every YMR is its own edition. Records are stored per edition, so year-on-year comparisons just work."
         actions={
-          <Button size="sm" onClick={() => setOpen(true)}>
-            <Plus className="mr-1.5 h-4 w-4" /> Prepare YMR {next}
-          </Button>
+          // Only the demo can preview this; the live API has no "create edition" yet
+          API_MODE === "mock" && (
+            <Button size="sm" onClick={() => setOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" /> Prepare YMR {next}
+            </Button>
+          )
         }
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -303,18 +305,13 @@ export function Editions() {
               </div>
             </div>
             <div className="flex items-center justify-between border-t px-4 py-2.5 text-xs">
-              {e.hasData ? (
-                <span className="tabular text-muted-foreground">
-                  {fmtNum(EDITION_SIZES[e.year]?.converts ?? 0)} converts · {fmtNum(EDITION_SIZES[e.year]?.counsellees ?? 0)} counsellees (seed)
-                </span>
-              ) : (
-                <span className="text-muted-foreground">No portal data — before the platform</span>
-              )}
+              {e.hasData ? <span /> : <span className="text-muted-foreground">No portal data — before the platform</span>}
               {e.year === CURRENT_YEAR && <span className="rounded bg-ember/15 px-1.5 py-0.5 font-bold uppercase text-ember-text">Current</span>}
             </div>
           </article>
         ))}
       </div>
+      {API_MODE === "mock" && (
       <Panel className="mt-6" title="Mock data" description="Clear everything you've changed in this browser and reload the seed data.">
         <Button
           variant="outline"
@@ -326,6 +323,7 @@ export function Editions() {
           Reset mock database
         </Button>
       </Panel>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -381,11 +379,6 @@ export function ActivityLog() {
 }
 
 /* ---------------- Settings ---------------- */
-// Tokens to read one card: a 1600 px phone photo plus instructions in, the fields out (a live test card used 1,720 in / 160 out)
-const CARD_TOKENS = { input: 3200, output: 400 };
-const per100Cards = (m: CaptureModel) => (100 * (CARD_TOKENS.input * m.input_per_mtok + CARD_TOKENS.output * m.output_per_mtok)) / 1e6;
-const usd = (n: number) => `$${n.toFixed(2)}`;
-
 type SettingsDraft = Pick<AppSettings, "capture_enabled" | "capture_model">;
 
 export function Settings() {
@@ -458,9 +451,9 @@ export function Settings() {
             </div>
           </Panel>
 
-          <Panel title="Card-reader model" description="Which Claude model reads the cards. A cheaper model keeps costs down; a stronger one copes better with messy handwriting.">
+          <Panel title="Card-reader model" description="Which Claude model reads the cards.">
             <div role="radiogroup" aria-label="Card-reader model" className="grid gap-2">
-              {data.capture_models.map((m, i) => {
+              {data.capture_models.map((m) => {
                 const on = m.id === form.capture_model;
                 return (
                   <button
@@ -469,30 +462,16 @@ export function Settings() {
                     aria-checked={on}
                     disabled={saving}
                     onClick={() => edit({ capture_model: m.id })}
-                    className={cn("flex items-start gap-3 rounded-xl border p-3.5 text-left transition", on ? "border-ember bg-ember/10 ring-1 ring-ember/40" : "hover:border-ember/50")}
+                    className={cn("flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left font-semibold transition", on ? "border-ember bg-ember/10 ring-1 ring-ember/40" : "hover:border-ember/50")}
                   >
-                    <span className={cn("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2", on ? "border-ember" : "border-muted-foreground/40")}>
+                    <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2", on ? "border-ember" : "border-muted-foreground/40")}>
                       {on && <span className="h-2 w-2 rounded-full bg-ember" />}
                     </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2 font-semibold">
-                        {m.label}
-                        {i === 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Default</span>}
-                        {m.id === saved.capture_model && m.id !== form.capture_model && <span className="text-[11px] font-normal text-muted-foreground">in use until you save</span>}
-                      </span>
-                      <span className="mt-0.5 block text-sm text-muted-foreground">{m.summary}</span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-semibold tabular">≈ {usd(per100Cards(m))}</span>
-                      <span className="block text-[11px] text-muted-foreground">per 100 cards</span>
-                    </span>
+                    {m.label}
                   </button>
                 );
               })}
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Estimates assume one phone photo per card. The real cost depends on the photo and the handwriting, and is billed to the Anthropic account that owns the API key.
-            </p>
           </Panel>
 
           <div className={cn("sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 px-4 py-3 backdrop-blur", dirty && "border-ember/60")}>
