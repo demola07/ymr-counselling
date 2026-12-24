@@ -13,6 +13,8 @@ import { shrinkImage } from "@/lib/shrinkImage";
 
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) || "https://api.ymrcounselling.com/api").replace(/\/$/, "");
 const SESSION_KEY = "ymr-session";
+/** Fired when the API rejects this browser's session; AuthProvider signs out on it. */
+export const SIGNED_OUT_EVENT = "ymr:signed-out";
 
 // ---- ids --------------------------------------------------------------------
 const idOut = (prefix: "cvt" | "csl" | "stf", n: number | null | undefined) => (n === null || n === undefined ? null : `${prefix}_${n}`);
@@ -63,12 +65,14 @@ async function request<T>(method: string, path: string, body?: unknown, opts: { 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && t && !path.startsWith("/login")) {
-      // Signed out elsewhere, role changed, or the session expired
+      // Deactivated, signed out elsewhere, role changed, or the session expired:
+      // drop the session and tell the portal to close at once
       try {
         localStorage.removeItem(SESSION_KEY);
       } catch {
         /* ignore */
       }
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }
     throw new ApiError(message((data as { detail?: unknown }).detail, `Request failed (${res.status})`), res.status);
   }

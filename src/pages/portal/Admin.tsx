@@ -1,5 +1,5 @@
 /** Super-admin pages: access & roles, editions, settings; plus the activity log and profile. */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, CheckCircle2, Clock, Copy, KeyRound, Link2, Loader2, MinusCircle, Plus, ScanLine, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -386,54 +386,70 @@ const CARD_TOKENS = { input: 3200, output: 400 };
 const per100Cards = (m: CaptureModel) => (100 * (CARD_TOKENS.input * m.input_per_mtok + CARD_TOKENS.output * m.output_per_mtok)) / 1e6;
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
+type SettingsDraft = Pick<AppSettings, "capture_enabled" | "capture_model">;
+
 export function Settings() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const { data, isLoading } = useSettings();
-  const [saving, setSaving] = useState<null | keyof AppSettings>(null);
+  // Changes stay a draft on this page until Save; nothing reaches the API before then
+  const [draft, setDraft] = useState<SettingsDraft | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const change = async (patch: Partial<Pick<AppSettings, "capture_enabled" | "capture_model">>, done: string) => {
-    setSaving(Object.keys(patch)[0] as keyof AppSettings);
+  const saved: SettingsDraft | null = data ? { capture_enabled: data.capture_enabled, capture_model: data.capture_model } : null;
+  const form = draft ?? saved;
+  const changes: Partial<SettingsDraft> = {};
+  if (form && saved) {
+    if (form.capture_enabled !== saved.capture_enabled) changes.capture_enabled = form.capture_enabled;
+    if (form.capture_model !== saved.capture_model) changes.capture_model = form.capture_model;
+  }
+  const dirty = Object.keys(changes).length > 0;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const edit = (patch: Partial<SettingsDraft>) => form && setDraft({ ...form, ...patch });
+
+  const save = async () => {
+    setSaving(true);
     try {
-      qc.setQueryData(qk.settings, await api.settings.update(patch, user!.name));
+      qc.setQueryData(qk.settings, await api.settings.update(changes, user!.name));
+      setDraft(null);
       void qc.invalidateQueries({ queryKey: qk.activity });
-      toast.success(done);
+      toast.success("Settings saved");
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "Couldn't save that. Try again.");
+      toast.error(e instanceof ApiError ? e.message : "Couldn't save. Try again.");
     } finally {
-      setSaving(null);
+      setSaving(false);
     }
   };
 
   return (
     <>
-      <PageHeader title="Settings" description="Portal-wide switches. Only super admins can change these, and every change is recorded in the activity log." />
-      {isLoading || !data ? (
+      <PageHeader title="Settings" description="Portal-wide switches. Only super admins can change these. Nothing changes until you save, and every saved change is recorded in the activity log." />
+      {isLoading || !data || !form || !saved ? (
         <div className="panel h-40 animate-pulse" />
       ) : (
         <div className="grid max-w-3xl gap-5">
           <Panel title="AI data capture" description="The AI Capture page, where the team photographs paper cards and Claude reads them.">
             <div className="flex items-start gap-4">
-              <span className={cn("mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", data.capture_enabled ? "bg-ember/15 text-ember" : "bg-muted text-muted-foreground")}>
+              <span className={cn("mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", form.capture_enabled ? "bg-ember/15 text-ember" : "bg-muted text-muted-foreground")}>
                 <ScanLine className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
                   <p className="font-semibold">
-                    AI data capture is {data.capture_enabled ? <span className="text-status-good">on</span> : <span className="text-status-critical">off</span>}
+                    AI data capture {"capture_enabled" in changes ? "will be" : "is"}{" "}
+                    {form.capture_enabled ? <span className="text-status-good">on</span> : <span className="text-status-critical">off</span>}
                   </p>
-                  <div className="flex items-center gap-2">
-                    {saving === "capture_enabled" && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-                    <Switch
-                      checked={data.capture_enabled}
-                      disabled={!!saving}
-                      aria-label="AI data capture"
-                      onCheckedChange={(on) => change({ capture_enabled: on }, on ? "AI data capture is on" : "AI data capture is off")}
-                    />
-                  </div>
+                  <Switch checked={form.capture_enabled} disabled={saving} aria-label="AI data capture" onCheckedChange={(on) => edit({ capture_enabled: on })} />
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {data.capture_enabled
+                  {form.capture_enabled
                     ? "Anyone on the team can upload card photos for Claude to read, and save them to the database."
                     : "No one can upload cards or save from the AI Capture page until you turn it back on."}{" "}
                   Records already saved, and the forms on the website, aren't affected.
@@ -445,14 +461,14 @@ export function Settings() {
           <Panel title="Card-reader model" description="Which Claude model reads the cards. A cheaper model keeps costs down; a stronger one copes better with messy handwriting.">
             <div role="radiogroup" aria-label="Card-reader model" className="grid gap-2">
               {data.capture_models.map((m, i) => {
-                const on = m.id === data.capture_model;
+                const on = m.id === form.capture_model;
                 return (
                   <button
                     key={m.id}
                     role="radio"
                     aria-checked={on}
-                    disabled={!!saving}
-                    onClick={() => !on && change({ capture_model: m.id }, `Cards will be read by ${m.label}`)}
+                    disabled={saving}
+                    onClick={() => edit({ capture_model: m.id })}
                     className={cn("flex items-start gap-3 rounded-xl border p-3.5 text-left transition", on ? "border-ember bg-ember/10 ring-1 ring-ember/40" : "hover:border-ember/50")}
                   >
                     <span className={cn("mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2", on ? "border-ember" : "border-muted-foreground/40")}>
@@ -462,7 +478,7 @@ export function Settings() {
                       <span className="flex flex-wrap items-center gap-2 font-semibold">
                         {m.label}
                         {i === 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Default</span>}
-                        {saving === "capture_model" && on && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {m.id === saved.capture_model && m.id !== form.capture_model && <span className="text-[11px] font-normal text-muted-foreground">in use until you save</span>}
                       </span>
                       <span className="mt-0.5 block text-sm text-muted-foreground">{m.summary}</span>
                     </span>
@@ -478,6 +494,19 @@ export function Settings() {
               Estimates assume one phone photo per card. The real cost depends on the photo and the handwriting, and is billed to the Anthropic account that owns the API key.
             </p>
           </Panel>
+
+          <div className={cn("sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 px-4 py-3 backdrop-blur", dirty && "border-ember/60")}>
+            <p className="text-sm text-muted-foreground">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
+            <div className="ml-auto flex gap-2">
+              <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => setDraft(null)}>
+                Discard
+              </Button>
+              <Button size="sm" disabled={!dirty || saving} onClick={save}>
+                {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
+                Save changes
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </>

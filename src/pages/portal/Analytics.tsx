@@ -3,18 +3,14 @@ import { Globe2, GraduationCap, HeartHandshake, Sparkles, Table2, Timer, UsersRo
 import { BarList, Columns, Funnel, IntakeTrend, Legend, SERIES, SplitBar } from "@/components/charts/Charts";
 import { PageHeader, Panel, StatCard } from "@/components/portal/kit";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DATA_EDITIONS } from "@/config/editions";
 import { useEdition } from "@/context/EditionContext";
-import { useCompare, useSummary } from "@/hooks/queries";
-import type { EditionSummary } from "@/data/analytics";
+import { useSummary } from "@/hooks/queries";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function Analytics() {
   const { year, edition } = useEdition();
   const { data: s } = useSummary();
-  const years = [...DATA_EDITIONS].map((e) => e.year).sort();
-  const compare = useCompare(years);
   const [tableView, setTableView] = useState(false);
 
   return (
@@ -22,7 +18,7 @@ export default function Analytics() {
       <PageHeader
         eyebrow={`YMR ${year} · ${edition.theme}`}
         title="Analytics"
-        description="Who we reached, what they needed, and how well we followed up — and how this year compares with the last."
+        description={`Who we reached at YMR ${year}, what they needed, and how well we followed up.`}
         actions={
           <button onClick={() => setTableView((t) => !t)} className={cn("flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold", tableView && "border-ember bg-ember/10")} aria-pressed={tableView}>
             <Table2 className="h-3.5 w-3.5" /> {tableView ? "Chart view" : "Table view"}
@@ -44,33 +40,6 @@ export default function Analytics() {
             <StatCard label="Connected to church" value={fmtPct(s.connectedRate)} icon={UsersRound} hint="of converts" />
             <StatCard label="Median first contact" value={s.medianHoursToFirstContact ? `${Math.round(s.medianHoursToFirstContact)}h` : "—"} icon={Timer} hint={`${fmtNum(s.counsellors)} counsellors this edition`} />
           </div>
-
-          {/* Year over year: small multiples, one per measure, editions on the x-axis */}
-          <Panel title="Edition over edition" description="Each measure on its own scale. The selected edition is highlighted.">
-            {compare.data ? (
-              tableView ? (
-                <YoyTable rows={compare.data} />
-              ) : (
-                <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4">
-                  {(
-                    [
-                      ["Converts", (x) => x.converts, fmtNum],
-                      ["Counsellees", (x) => x.counsellees, fmtNum],
-                      ["Followed up", (x) => x.followUpRate, (n: number) => fmtPct(n)],
-                      ["Counsellors", (x) => x.counsellors, fmtNum],
-                    ] as [string, (x: EditionSummary) => number, (n: number) => string][]
-                  ).map(([label, get, f]) => (
-                    <div key={label}>
-                      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
-                      <Columns data={compare.data.map((x) => ({ label: String(x.edition), value: get(x) }))} highlight={String(year)} format={f} height={150} />
-                    </div>
-                  ))}
-                </div>
-              )
-            ) : (
-              <Skeleton className="h-40" />
-            )}
-          </Panel>
 
           <div className="grid gap-6 xl:grid-cols-3">
             <Panel className="xl:col-span-2" title="Daily intake" actions={<Legend items={[{ label: "Converts", color: SERIES.converts }, { label: "Counsellees", color: SERIES.counsellees }]} />}>
@@ -176,14 +145,5 @@ function SimpleTable({ head, rows }: { head: string[]; rows: (string | number)[]
         </tbody>
       </table>
     </div>
-  );
-}
-
-function YoyTable({ rows }: { rows: { edition: number; converts: number; counsellees: number; followUpRate: number; counsellors: number; connectedRate: number }[] }) {
-  return (
-    <SimpleTable
-      head={["Edition", "Converts", "Counsellees", "Followed up", "Connected", "Counsellors"]}
-      rows={rows.map((r) => [r.edition, fmtNum(r.converts), fmtNum(r.counsellees), fmtPct(r.followUpRate), fmtPct(r.connectedRate), fmtNum(r.counsellors)])}
-    />
   );
 }

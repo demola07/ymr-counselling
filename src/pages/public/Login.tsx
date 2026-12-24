@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Eye, EyeOff, KeyRound, MailCheck, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/auth/AuthProvider";
+import { FORCED_SIGN_OUT_KEY, useAuth } from "@/auth/AuthProvider";
 import { DEMO_ACCOUNTS, MOCK_PASSWORD } from "@/auth/mockUsers";
 import { Embers } from "@/components/brand/Embers";
 import { BrandLockup, YmrTenLogo } from "@/components/brand/Logo";
@@ -57,6 +57,17 @@ export default function Login() {
   const { login, user } = useAuth();
   const nav = useNavigate();
   const loc = useLocation() as { state?: { from?: string; notice?: string; email?: string } };
+  // Shown once after the portal signed someone out because the server ended their session
+  const [forced] = useState(() => {
+    try {
+      const was = sessionStorage.getItem(FORCED_SIGN_OUT_KEY) === "1";
+      sessionStorage.removeItem(FORCED_SIGN_OUT_KEY);
+      return was;
+    } catch {
+      return false;
+    }
+  });
+  const notice = loc.state?.notice ?? (forced ? "You've been signed out. Your session ended or your account was changed; if you can't sign in again, contact the team lead." : null);
   const [email, setEmail] = useState(loc.state?.email ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -87,9 +98,9 @@ export default function Login() {
         </span>
         <h2 className="mt-6 font-display text-4xl font-bold">Welcome back</h2>
         <p className="mt-2 text-fg/60">Sign in with your team account.</p>
-        {loc.state?.notice && (
+        {notice && (
           <p role="status" className="mt-6 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
-            <MailCheck className="mt-0.5 h-4 w-4 flex-none" /> {loc.state.notice}
+            <MailCheck className="mt-0.5 h-4 w-4 flex-none" /> {notice}
           </p>
         )}
 
