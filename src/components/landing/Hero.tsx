@@ -69,7 +69,7 @@ export function Hero() {
           transition={{ delay: 0.9, duration: 0.8, ease }}
           className="mt-7 max-w-xl text-balance text-lg leading-relaxed text-fg/80 sm:text-xl"
         >
-          Nobody takes a city alone. Whatever you're carrying into YMR this year, a trained counsellor is ready to listen, pray and walk the road with you.
+          You don't have to carry it alone. Whatever you're bringing into YMR this year, a trained counsellor is ready to listen, pray and walk the road with you.
         </motion.p>
 
         <motion.div
