@@ -56,8 +56,8 @@ function AuthLayout({ children }: { children: React.ReactNode }) {
 export default function Login() {
   const { login, user } = useAuth();
   const nav = useNavigate();
-  const loc = useLocation() as { state?: { from?: string } };
-  const [email, setEmail] = useState("");
+  const loc = useLocation() as { state?: { from?: string; notice?: string; email?: string } };
+  const [email, setEmail] = useState(loc.state?.email ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +87,11 @@ export default function Login() {
         </span>
         <h2 className="mt-6 font-display text-4xl font-bold">Welcome back</h2>
         <p className="mt-2 text-fg/60">Sign in with your team account.</p>
+        {loc.state?.notice && (
+          <p role="status" className="mt-6 flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800 dark:text-emerald-300">
+            <MailCheck className="mt-0.5 h-4 w-4 flex-none" /> {loc.state.notice}
+          </p>
+        )}
 
         <form onSubmit={submit} className="mt-8 space-y-5">
           <Field label="Email">
@@ -230,8 +235,13 @@ export function SetupPassword() {
     setError(null);
     try {
       const session = await api.auth.setupPassword(tokenValue, pw.password);
-      adoptSession(session);
-      nav("/portal", { replace: true });
+      if (isReset) {
+        // After a reset, sign in again with the new password rather than being let straight in
+        nav("/login", { replace: true, state: { notice: "Password changed. Sign in with your new password.", email: session.user.email } });
+      } else {
+        adoptSession(session);
+        nav("/portal", { replace: true });
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -264,7 +274,7 @@ export function SetupPassword() {
             </p>
           )}
           <button type="submit" disabled={busy} className="btn-ember w-full !py-3.5 disabled:opacity-60">
-            {busy ? "Saving…" : "Save password and sign in"}
+            {busy ? "Saving…" : isReset ? "Save new password" : "Save password and sign in"}
           </button>
         </form>
       )}
