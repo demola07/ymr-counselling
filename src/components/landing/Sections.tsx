@@ -126,7 +126,7 @@ const VERSES = [
   { text: "Bear ye one another's burdens, and so fulfil the law of Christ.", ref: "Galatians 6:2" },
   { text: "His name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", ref: "Isaiah 9:6" },
 ];
-const HOLD_MS = 5000;
+const HOLD_MS = 3000;
 
 export function Scripture() {
   const ref = useRef<HTMLDivElement>(null);
