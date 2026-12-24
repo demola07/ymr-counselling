@@ -4,13 +4,14 @@ import { BarList, Columns, Funnel, IntakeTrend, Legend, SERIES, SplitBar } from 
 import { PageHeader, Panel, StatCard } from "@/components/portal/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEdition } from "@/context/EditionContext";
-import { useSummary } from "@/hooks/queries";
+import { useCaptureStats, useSummary } from "@/hooks/queries";
 import { fmtNum, fmtPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function Analytics() {
   const { year, edition } = useEdition();
   const { data: s } = useSummary();
+  const { data: uploads } = useCaptureStats();
   const [tableView, setTableView] = useState(false);
 
   return (
@@ -111,6 +112,26 @@ export default function Analytics() {
                   <BarList data={s.sources} />
                 </div>
               </div>
+            </Panel>
+            <Panel title="Card uploads" description="Paper cards sent to the AI card reader">
+              {!uploads ? (
+                <Skeleton className="h-24" />
+              ) : uploads.cards === 0 ? (
+                <p className="text-sm text-muted-foreground">No cards uploaded yet for YMR {year}.</p>
+              ) : (
+                <div className="space-y-5">
+                  <div className="flex items-baseline gap-2">
+                    <span className="tabular font-display text-3xl font-bold">{fmtNum(uploads.cards)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      cards uploaded{uploads.failed ? ` · ${fmtNum(uploads.failed)} couldn't be read` : ""}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">By person</p>
+                    <BarList data={uploads.people.map((p) => ({ label: p.name, value: p.cards }))} max={15} />
+                  </div>
+                </div>
+              )}
             </Panel>
           </div>
         </div>

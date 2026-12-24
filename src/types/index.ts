@@ -197,6 +197,13 @@ export interface CaptureModel {
 }
 
 /** Portal-wide switches a super admin controls in Settings. */
+/** Cards sent to the AI card reader in one edition: in total and by each person. */
+export interface CaptureStats {
+  cards: number;
+  failed: number;
+  people: { name: string; cards: number; failed: number }[];
+}
+
 export interface AppSettings {
   capture_enabled: boolean;
   capture_model: string;

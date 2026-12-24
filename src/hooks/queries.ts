@@ -14,6 +14,7 @@ export const qk = {
   activity: ["activity"] as const,
   exports: ["exports"] as const,
   settings: ["settings"] as const,
+  captureStats: (y: number) => ["capture-stats", y] as const,
 };
 
 export const useConverts = () => {
@@ -36,6 +37,10 @@ export const useBatches = (y?: number) => useQuery({ queryKey: qk.batches(y), qu
 export const useNotifSummary = (y?: number) =>
   useQuery({ queryKey: qk.notifSummary(y), queryFn: () => api.notifications.summary(y) });
 export const useTemplates = () => useQuery({ queryKey: qk.templates, queryFn: () => api.notifications.templates() });
+export const useCaptureStats = () => {
+  const { year } = useEdition();
+  return useQuery({ queryKey: qk.captureStats(year), queryFn: () => api.capture.stats(year) });
+};
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.settings.get(), staleTime: 30_000 });
 export const useActivity = (enabled = true) => useQuery({ queryKey: qk.activity, queryFn: () => api.activity.list(40), enabled });
 

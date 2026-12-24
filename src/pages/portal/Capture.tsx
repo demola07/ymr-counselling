@@ -62,13 +62,15 @@ export default function Capture() {
         duplicateOf: null,
       }));
       setItems((xs) => [...fresh, ...xs]);
+      // Cards dropped together are one upload in the activity log
+      const batch = uid("up_");
       // Read three at a time, like the API's worker pool
       const queue = list.map((f, i) => ({ f, id: fresh[i]!.id }));
       const worker = async () => {
         for (let job = queue.shift(); job; job = queue.shift()) {
           update(job.id, { status: "reading" });
           try {
-            const r = await api.capture.extract(job.f, kind, year);
+            const r = await api.capture.extract(job.f, kind, year, batch);
             update(job.id, { ...r, status: "ready" });
           } catch (e) {
             update(job.id, { status: "error", error: e instanceof ApiError ? e.message : "Couldn't read this card. Type it in below." });
@@ -92,6 +94,7 @@ export default function Capture() {
   const save = async () => {
     setSaving(true);
     try {
+      const converts: Parameters<typeof api.converts.create>[0][] = [];
       for (const it of approved) {
         const f = it.fields;
         const base = {
@@ -113,9 +116,11 @@ export default function Capture() {
           denomination: f.denomination ?? null,
           source: it.previewUrl ? ("form-upload" as const) : ("manual" as const),
         };
-        if (it.kind === "convert") await api.converts.create({ ...base, online: !!f.online, availability_for_follow_up: f.availability_for_follow_up ?? true }, user!.name);
+        if (it.kind === "convert") converts.push({ ...base, online: !!f.online, availability_for_follow_up: f.availability_for_follow_up ?? true });
         else await api.counsellees.create({ ...base, counselling_reason: f.counselling_reason ?? "", preferred_mode: "In person at YMR" }, user!.name);
       }
+      // One request, one line in the activity log
+      if (converts.length) await api.converts.createMany(converts, user!.name);
       await invalidate();
       toast.success(`Saved ${fmtNum(approved.length)} ${kind === "convert" ? "converts" : "counsellees"} to YMR ${year}`);
       approved.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));

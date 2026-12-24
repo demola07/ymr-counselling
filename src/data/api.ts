@@ -8,7 +8,7 @@ import { defaultProvider, smsPages } from "@/config/providers";
 import { COUNSELLING_TOPICS } from "@/config/site";
 import { MOCK_PASSWORD } from "@/auth/mockUsers";
 import { createRng, uid } from "@/lib/rng";
-import type { ActivityEvent, Audience, Channel, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, NotificationRecipient, Role, StaffMember, TimelineEntry, AppSettings } from "@/types";
+import type { ActivityEvent, Audience, Channel, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, NotificationRecipient, Role, StaffMember, TimelineEntry, AppSettings, CaptureStats } from "@/types";
 import { summarise, summariseNotifications } from "./analytics";
 import { db } from "./mock/db";
 
@@ -101,6 +101,7 @@ export const CAPTURE_MODELS: AppSettings["capture_models"] = [
   { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6", summary: "Fast and accurate, about half the cost of Opus", input_per_mtok: 2, output_per_mtok: 10 },
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", summary: "Cheapest and fastest, fine for neat handwriting", input_per_mtok: 0.1, output_per_mtok: 0.5 },
 ];
+const mockUploads: { edition: number; name: string; cards: number; failed: number }[] = [];
 const mockSettings: AppSettings = { capture_enabled: true, capture_model: "claude-opus-5-6", capture_models: CAPTURE_MODELS };
 
 const mockApi = {
@@ -231,6 +232,12 @@ const mockApi = {
       db.log.created.converts.unshift(c);
       db.persist();
       return clone(c);
+    },
+    /** Save reviewed cards from AI Capture in one go (one activity line). */
+    async createMany(inputs: Parameters<typeof mockApi.converts.create>[0][], actor: string) {
+      const out: Convert[] = [];
+      for (const input of inputs) out.push(await mockApi.converts.create(input, actor));
+      return out;
     },
     async remove(ids: string[], actor: string) {
       await wait();
@@ -503,10 +510,24 @@ const mockApi = {
   },
 
   capture: {
+    /** Mock of GET /api/capture/stats */
+    async stats(edition: number): Promise<CaptureStats> {
+      await wait();
+      const by = new Map<string, { name: string; cards: number; failed: number }>();
+      for (const u of mockUploads.filter((x) => x.edition === edition)) {
+        const p = by.get(u.name) ?? { name: u.name, cards: 0, failed: 0 };
+        p.cards += u.cards;
+        p.failed += u.failed;
+        by.set(u.name, p);
+      }
+      const people = [...by.values()].sort((a, b) => b.cards - a.cards);
+      return { cards: people.reduce((n, p) => n + p.cards, 0), failed: people.reduce((n, p) => n + p.failed, 0), people };
+    },
     /** Mock of POST /api/capture/extract — reads one form image and returns fields with confidences. */
-    async extract(file: File, kind: "convert" | "counsellee", edition: number): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
+    async extract(file: File, kind: "convert" | "counsellee", edition: number, _batch: string): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
       if (!mockSettings.capture_enabled) throw new ApiError(CAPTURE_OFF, 403);
       await wait(1400, 2600);
+      mockUploads.push({ edition, name: "Demo user", cards: 1, failed: 0 });
       const seed = [...file.name].reduce((s, ch) => s + ch.charCodeAt(0), file.size % 9973);
       const r = createRng(seed);
       const pool = kind === "convert" ? db.converts : db.counsellees;

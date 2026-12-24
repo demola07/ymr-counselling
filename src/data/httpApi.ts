@@ -5,7 +5,7 @@
  * Ids: the API uses numbers; the portal uses prefixed strings so a record's
  * kind is always clear (cvt_12, csl_7, stf_3). This file converts both ways.
  */
-import type { ActivityEvent, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, Role, StaffMember, TimelineEntry, AppSettings } from "@/types";
+import type { ActivityEvent, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, Role, StaffMember, TimelineEntry, AppSettings, CaptureStats } from "@/types";
 import type { EditionSummary } from "./analytics";
 import type { ApiShape, PublicCounsellingResult, Session } from "./api";
 import { ApiError } from "./errors";
@@ -150,6 +150,9 @@ export function createHttpApi(): ApiShape {
       async create(input) {
         return mapConvert(await request<ApiPerson>("POST", "/converts", { ...patchOut(input), edition: input.edition }));
       },
+      async createMany(inputs) {
+        return (await request<ApiPerson[]>("POST", "/converts/batch", inputs.map((input) => ({ ...patchOut(input), edition: input.edition })))).map(mapConvert);
+      },
       async remove(ids) {
         const cv = ids.filter((i) => kindOf(i) === "converts").map(idIn);
         const cs = ids.filter((i) => kindOf(i) === "counsellees").map(idIn);
@@ -245,9 +248,12 @@ export function createHttpApi(): ApiShape {
     },
 
     capture: {
-      async extract(file, kind, edition): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
+      stats: (edition) => request<CaptureStats>("GET", `/capture/stats?edition=${edition}`),
+      async extract(file, kind, edition, batch): Promise<Omit<ExtractedForm, "id" | "fileName" | "previewUrl" | "status">> {
         const form = new FormData();
         form.append("files", await shrinkImage(file));
+        form.append("edition", String(edition));
+        form.append("batch", batch);
         const rows = await request<Record<string, unknown>[]>("POST", "/capture/extract", undefined, { multipart: form });
         if (!rows.length) throw new ApiError("The AI couldn't read this form. Type it in instead.", 422);
         const { confidence, duplicate_of, ...fields } = rows[0] as { confidence?: Record<string, number>; duplicate_of?: ExtractedForm["duplicateOf"] } & Record<string, unknown>;
