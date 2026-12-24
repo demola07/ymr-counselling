@@ -42,8 +42,8 @@ export function FormShell({
           <div className="max-w-md pb-2 lg:pb-10">
             <p className="eyebrow text-ember-text">{eyebrow}</p>
             <h1 className="mt-4 font-display text-4xl font-bold leading-[1.05] sm:text-5xl">{title}</h1>
-            <blockquote className="mt-8 hidden border-l-2 border-gold/60 pl-5 lg:block">
-              <p className="font-display text-xl leading-snug text-fg/85">“{verse}”</p>
+            <blockquote className="mt-5 border-l-2 border-gold/60 pl-4 lg:mt-8 lg:pl-5">
+              <p className="font-display text-base leading-snug text-fg/85 lg:text-xl">“{verse}”</p>
               <footer className="mt-2 text-sm text-brand">{verseRef}</footer>
             </blockquote>
           </div>

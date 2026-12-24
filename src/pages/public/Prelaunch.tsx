@@ -26,11 +26,11 @@ const COPY: Record<Kind, { image: string; eyebrow: string; title: React.ReactNod
     eyebrow: "New believers · Welcome home",
     title: (
       <>
-        Heaven is <span className="text-metal">celebrating you.</span>
+        Heaven is <span className="text-metal">rejoicing over you.</span>
       </>
     ),
-    verse: "Therefore if any man be in Christ, he is a new creature: old things are passed away; behold, all things are become new.",
-    verseRef: "2 Corinthians 5:17",
+    verse: "I say unto you, that likewise joy shall be in heaven over one sinner that repenteth, more than over ninety and nine just persons, which need no repentance.",
+    verseRef: "Luke 15:7",
     heading: "Welcome to God's family!",
     body: "Online registration for new believers opens shortly. At the retreat, any counsellor can take your details on a card. Or message the follow-up team now and we'll walk your first steps with you.",
   },
