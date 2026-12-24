@@ -164,6 +164,14 @@ export function PublicFooter() {
         </div>
         <div>
           <p className="eyebrow mb-4 text-brand">Reach us</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-fg/50">Counselling team</p>
+          <ul className="space-y-2.5 text-sm">
+            {SITE.counsellingPhones.map((p) => (
+              <li key={p}><a className="tabular hover:text-fg" href={`tel:${p.replace(/\s/g, "")}`}>{p}</a></li>
+            ))}
+            <li><a className="break-all hover:text-fg" href={`mailto:${SITE.counsellingEmail}`}>{SITE.counsellingEmail}</a></li>
+          </ul>
+          <p className="mb-2 mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-fg/50">YMR Global</p>
           <ul className="space-y-2.5 text-sm">
             <li><a className="hover:text-fg" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
             {SITE.phones.map((p) => (

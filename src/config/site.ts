@@ -14,6 +14,9 @@ export const SITE = {
   mainSite: "https://ymrglobal.org/",
   email: "info@ymrglobal.org",
   phones: ["+234 704 878 2063", "+44 7881 155846"],
+  /** The Counselling & Follow-up team's own contacts (also used in portal messages). */
+  counsellingEmail: "ymrcounsellingfollowup@gmail.com",
+  counsellingPhones: ["+234 816 249 5328", "+234 705 165 3148"],
   socials: [
     { label: "Instagram", href: "https://www.instagram.com/ymrglobal/" },
     { label: "YouTube", href: "https://www.youtube.com/@PDanielOlawande" },
