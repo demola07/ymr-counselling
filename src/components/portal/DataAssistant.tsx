@@ -16,7 +16,7 @@ const SUGGESTIONS = [
   "How does this year compare with last year?",
 ];
 
-/** "Ask the data": a chat box for admins that answers questions from the database. */
+/** "Ask the data": a chat box for super admins that answers questions from the database. */
 export function DataAssistant() {
   const { can } = useAuth();
   const [open, setOpen] = useState(false);
@@ -33,7 +33,7 @@ export function DataAssistant() {
     if (open) setTimeout(() => box.current?.focus(), 50);
   }, [open]);
 
-  if (!can("analytics:read")) return null;
+  if (!can("assistant:use")) return null;
 
   const ask = async (q: string) => {
     const question = q.trim();

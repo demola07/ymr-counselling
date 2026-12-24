@@ -25,7 +25,8 @@ export type Permission =
   | "exports:use"
   | "access:manage"
   | "editions:manage"
-  | "records:delete";
+  | "records:delete"
+  | "assistant:use";
 
 const USER: Permission[] = ["converts:read", "capture:use", "counsellees:own"];
 const ADMIN: Permission[] = [
@@ -40,7 +41,7 @@ const ADMIN: Permission[] = [
   "exports:use",
   "records:delete",
 ];
-const SUPER: Permission[] = [...ADMIN, "notifications:send", "templates:write", "access:manage", "editions:manage"];
+const SUPER: Permission[] = [...ADMIN, "notifications:send", "templates:write", "access:manage", "editions:manage", "assistant:use"];
 
 export const ROLE_PERMISSIONS: Record<Role, Set<Permission>> = {
   user: new Set(USER),
@@ -67,4 +68,5 @@ export const PERMISSION_MATRIX: { label: string; perm: Permission }[] = [
   { label: "Edit message templates", perm: "templates:write" },
   { label: "Manage staff access & roles", perm: "access:manage" },
   { label: "Manage editions", perm: "editions:manage" },
+  { label: "Ask the data (AI chat)", perm: "assistant:use" },
 ];
