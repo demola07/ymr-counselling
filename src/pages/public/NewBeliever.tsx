@@ -100,7 +100,7 @@ export default function NewBeliever() {
           <ul className="grid gap-3 pt-2 text-left">
             {[
               { icon: BookOpen, t: "Read your Bible daily", d: "" },
-              { icon: Sunrise, t: "Get a daily devotional", d: "For example, Open Heavens daily devotional by Daddy G.O." },
+              { icon: Sunrise, t: "Get a daily devotional", d: "Recommended: Open Heavens daily devotional by Daddy G.O." },
               { icon: MessageCircle, t: "Talk to God daily", d: "Prayer is simply talking with your Father." },
               { icon: Church, t: "Find a church family", d: "Join a Bible-believing church near you and keep fellowshipping." },
               { icon: Flame, t: "Don't let the fire stop burning", d: "Keep praying, keep reading, keep showing up." },
