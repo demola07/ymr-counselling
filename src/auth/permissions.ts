@@ -4,7 +4,8 @@ import type { Role } from "@/types";
  * What each role may do. The portal hides what a role can't use and the API
  * must enforce the same matrix server-side.
  *
- *  user        — read converts, capture/upload convert forms
+ *  user        — read converts, capture/upload convert forms, and work the
+ *                counsellees assigned to them (details, status, session report)
  *  admin       — read & write all records, analytics, notification history, exports
  *  super-admin — everything, including sending notifications and managing access
  */
@@ -14,6 +15,7 @@ export type Permission =
   | "capture:use"
   | "counsellees:read"
   | "counsellees:write"
+  | "counsellees:own"
   | "team:read"
   | "team:write"
   | "analytics:read"
@@ -25,7 +27,7 @@ export type Permission =
   | "editions:manage"
   | "records:delete";
 
-const USER: Permission[] = ["converts:read", "capture:use"];
+const USER: Permission[] = ["converts:read", "capture:use", "counsellees:own"];
 const ADMIN: Permission[] = [
   ...USER,
   "converts:write",
@@ -54,7 +56,8 @@ export const PERMISSION_MATRIX: { label: string; perm: Permission }[] = [
   { label: "View converts", perm: "converts:read" },
   { label: "Capture forms with AI", perm: "capture:use" },
   { label: "Edit converts & counsellees", perm: "converts:write" },
-  { label: "View counsellees", perm: "counsellees:read" },
+  { label: "Counsellees assigned to them: update & write reports", perm: "counsellees:own" },
+  { label: "View all counsellees", perm: "counsellees:read" },
   { label: "Manage counselling team", perm: "team:write" },
   { label: "Analytics", perm: "analytics:read" },
   { label: "Notification history", perm: "notifications:history" },

@@ -223,6 +223,10 @@ export function createHttpApi(): ApiShape {
       },
     },
 
+    assistant: {
+      ask: (messages) => request<{ reply: string; tools: string[] }>("POST", "/assistant/ask", { messages }),
+    },
+
     public: {
       async counselling(input): Promise<PublicCounsellingResult> {
         return request<PublicCounsellingResult>("POST", "/public/counselling-requests", input);

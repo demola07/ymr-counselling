@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Download, Send, Sparkles, UserCheck, Wand2 } from "lucide-react";
+import { Download, FileCheck2, Plus, Send, Sparkles, UserCheck, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { DataTable, FilterSelect, type Column } from "@/components/portal/DataTable";
 import { Avatar, COUNSELLEE_META, PageHeader, StatusPill, UrgencyPill } from "@/components/portal/kit";
+import { CounselleeForm } from "@/components/portal/CounselleeForm";
 import { PersonSheet } from "@/components/portal/PersonSheet";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -24,7 +25,11 @@ export default function Counsellees() {
   const { user, can } = useAuth();
   const navigate = useNavigate();
   const { year } = useEdition();
-  const { data = [], isLoading } = useCounsellees();
+  const { data: everyone = [], isLoading } = useCounsellees();
+  // Counsellors see only the people assigned to them (the API sends only those too)
+  const all = can("counsellees:read");
+  const data = useMemo(() => (all ? everyone : everyone.filter((c) => c.assigned_to === user?.id)), [all, everyone, user?.id]);
+  const [adding, setAdding] = useState(false);
   const staff = useStaff();
   const invalidate = useInvalidate();
   const [params, setParams] = useSearchParams();
@@ -122,6 +127,20 @@ export default function Counsellees() {
     { key: "status", header: "Status", sort: (r) => STATUSES.indexOf(r.status), cell: (r) => <StatusPill meta={COUNSELLEE_META[r.status]} /> },
     { key: "assigned", header: "Counsellor", hide: "lg", sort: (r) => staffName.get(r.assigned_to ?? "") ?? "", cell: (r) => (r.assigned_to ? staffName.get(r.assigned_to) : <span className="text-muted-foreground">Unassigned</span>) },
     { key: "mode", header: "Meet by", hide: "xl", cell: (r) => <span className="text-xs text-muted-foreground">{r.preferred_mode}</span> },
+    {
+      key: "report",
+      header: "Report",
+      hide: "lg",
+      sort: (r) => (r.session_report ? 1 : 0),
+      cell: (r) =>
+        r.session_report ? (
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-status-good">
+            <FileCheck2 className="h-3.5 w-3.5" /> Written
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
     { key: "created", header: "Requested", sort: (r) => r.created_at, hide: "sm", cell: (r) => <span className="whitespace-nowrap text-muted-foreground">{fmtAgo(r.created_at)}</span> },
   ];
 
@@ -129,10 +148,19 @@ export default function Counsellees() {
     <>
       <PageHeader
         eyebrow={`YMR ${year}`}
-        title="Counsellees"
-        description="Counselling requests, triaged by AI for topic and urgency. Assign, schedule and see each one through."
+        title={all ? "Counsellees" : "My counsellees"}
+        description={
+          all
+            ? "Counselling requests, triaged by AI for topic and urgency. Assign, schedule and see each one through."
+            : "The people assigned to you. Open someone to update their details, log calls, and write your report after the session."
+        }
         actions={
           <>
+            {can("counsellees:write") && (
+              <Button size="sm" onClick={() => setAdding(true)}>
+                <Plus className="mr-1.5 h-4 w-4" /> New counsellee
+              </Button>
+            )}
             {can("exports:use") && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -228,6 +256,7 @@ export default function Counsellees() {
         }
       />
       <PersonSheet person={open} onClose={() => setOpen(null)} />
+      {can("counsellees:write") && <CounselleeForm open={adding} onClose={() => setAdding(false)} />}
     </>
   );
 }

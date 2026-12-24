@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Chips, Field, FormShell, NavButtons, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { DENOMINATION_ALIASES } from "@/config/churches";
 import { DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "@/data/api";
@@ -24,6 +25,8 @@ type V = {
   password: string;
   confirm: string;
 };
+
+const CHURCHES = DENOMINATIONS.filter((d) => d !== "I don't attend a church yet");
 
 export default function JoinTeam() {
   const f = useStepForm<V>(
@@ -134,13 +137,8 @@ export default function JoinTeam() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Church / denomination" optional>
-                    <select className={inputCls} value={v.denomination} onChange={(e) => f.set("denomination", e.target.value)}>
-                      <option value="">Select</option>
-                      {DENOMINATIONS.filter((d) => d !== "None").map((d) => (
-                        <option key={d}>{d}</option>
-                      ))}
-                    </select>
+                  <Field label="Church / denomination" optional hint="Search, or type your church's name.">
+                    <SearchSelect value={v.denomination} onChange={(x) => f.set("denomination", x)} options={CHURCHES} aliases={DENOMINATION_ALIASES} placeholder="Search churches" />
                   </Field>
                 </div>
               </>

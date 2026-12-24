@@ -47,12 +47,17 @@ export interface Counsellee extends PersonBase {
   kind: "counsellee";
   counselling_reason: string;
   topics: string[]; // AI-classified
+  topic_other?: string | null; // their own words when "Other" is chosen
   urgency: Urgency; // AI triage
   preferred_mode: "In person at YMR" | "Phone call" | "WhatsApp";
   status: CounselleeStatus;
   assigned_to: string | null;
   session_at: string | null;
   counsellor_comments: string | null;
+  /** The assigned counsellor's write-up after the session */
+  session_report?: string | null;
+  report_updated_at?: string | null;
+  report_by?: string | null;
   reference: string;
   notes: TimelineEntry[];
 }

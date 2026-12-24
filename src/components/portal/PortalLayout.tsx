@@ -15,6 +15,7 @@ import { useEdition } from "@/context/EditionContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useConverts, useCounsellees } from "@/hooks/queries";
 import { cn } from "@/lib/utils";
+import { DataAssistant } from "./DataAssistant";
 import { Avatar, Kbd } from "./kit";
 import { NAV } from "./nav";
 
@@ -322,6 +323,7 @@ export function PortalLayout() {
         </main>
       </div>
       <GlobalSearch open={searchOpen} setOpen={setSearchOpen} />
+      <DataAssistant />
     </div>
   );
 }

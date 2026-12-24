@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, Mail, MapPin, MessageCircle, MessageSquareText, Phone, Send, StickyNote, UserCheck } from "lucide-react";
+import { CalendarClock, FileText, Mail, MapPin, MessageCircle, MessageSquareText, Pencil, Phone, Send, StickyNote, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -10,6 +10,8 @@ import { useInvalidate, useStaff } from "@/hooks/queries";
 import { fmtDate, fmtDateTime, fmtPhone, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Convert, Counsellee, CounselleeStatus, FollowUpStatus, PersonFields, TimelineEntry } from "@/types";
+import { AGE_GROUPS, NIGERIAN_STATES } from "@/config/site";
+import { fieldCls, labelCls, PortalLists } from "./CounselleeForm";
 import { Avatar, COUNSELLEE_META, FOLLOW_UP_META, StatusPill, UrgencyPill } from "./kit";
 
 const TL_ICON: Record<TimelineEntry["type"], typeof Phone> = {
@@ -40,18 +42,32 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
   const [noteText, setNoteText] = useState("");
   const [noteType, setNoteType] = useState<TimelineEntry["type"]>("call");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const p = person;
-  const writable = p?.kind === "convert" ? can("converts:write") : can("counsellees:write");
+  // Admins edit anyone; a counsellor edits the counsellees assigned to them
+  const mine = p?.kind === "counsellee" && !!p.assigned_to && p.assigned_to === user?.id && can("counsellees:own");
+  const canAssign = p?.kind === "convert" ? can("converts:write") : can("counsellees:write");
+  const writable = canAssign || mine;
   const team = (staff.data ?? []).filter((s) => s.status === "active" && (p ? s.editions.includes(p.edition) : true));
+  const [report, setReport] = useState("");
+  const savedReport = p?.kind === "counsellee" ? p.session_report ?? "" : "";
+  useEffect(() => {
+    setReport(savedReport);
+    setEditing(false);
+  }, [p?.id, savedReport]);
 
-  const update = async (patch: PersonFields) => {
-    if (!p) return;
+  const update = async (patch: PersonFields | Partial<Counsellee>, done = "Saved") => {
+    if (!p) return false;
     setBusy(true);
     try {
       if (p.kind === "convert") await api.converts.update([p.id], patch as Partial<Convert>, user!.name);
       else await api.counsellees.update([p.id], patch as Partial<Counsellee>, user!.name);
       await invalidate();
-      toast.success("Saved");
+      toast.success(done);
+      return true;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -123,11 +139,11 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
               {p.kind === "counsellee" && (
                 <section className="rounded-2xl border bg-muted/40 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Request</p>
-                  <p className="mt-2 text-sm leading-relaxed">{p.counselling_reason}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{p.counselling_reason}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {p.topics.map((t) => (
                       <span key={t} className="rounded-full bg-background px-2.5 py-0.5 text-xs">
-                        {t}
+                        {t === "Other" && p.topic_other ? `Other: ${p.topic_other}` : t}
                       </span>
                     ))}
                     <span className="rounded-full bg-background px-2.5 py-0.5 text-xs text-muted-foreground">Prefers: {p.preferred_mode}</span>
@@ -157,6 +173,7 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                       </select>
                     )}
                   </label>
+                  {canAssign && (
                   <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
                     Assigned counsellor
                     <select
@@ -173,11 +190,57 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                       ))}
                     </select>
                   </label>
+                  )}
+                </section>
+              )}
+
+              {p.kind === "counsellee" && (writable || p.session_report) && (
+                <section className="rounded-2xl border p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                      <FileText className="h-3.5 w-3.5" /> Session report
+                    </p>
+                    {p.report_updated_at && (
+                      <span className="text-[11px] text-muted-foreground">
+                        {p.report_by} · {fmtDateTime(p.report_updated_at)}
+                      </span>
+                    )}
+                  </div>
+                  {writable ? (
+                    <>
+                      <textarea
+                        className="mt-3 min-h-[12rem] w-full resize-y rounded-lg border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-ember/60"
+                        rows={9}
+                        maxLength={20000}
+                        value={report}
+                        onChange={(e) => setReport(e.target.value)}
+                        placeholder="After meeting them: what you discussed, how they are, what you prayed about or advised, and any next steps or follow-up needed."
+                      />
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">Seen only by the counselling team.</span>
+                        <Button size="sm" disabled={busy || report.trim() === savedReport.trim()} onClick={() => update({ session_report: report }, savedReport ? "Report updated" : "Report saved")}>
+                          Save report
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{p.session_report}</p>
+                  )}
                 </section>
               )}
 
               <section>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Details</p>
+                <div className="mb-1 flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Details</p>
+                  {writable && !editing && (
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditing(true)}>
+                      <Pencil className="mr-1 h-3 w-3" /> Edit details
+                    </Button>
+                  )}
+                </div>
+                {editing ? (
+                  <DetailsForm person={p} busy={busy} onCancel={() => setEditing(false)} onSave={async (patch) => (await update(patch, "Details saved")) && setEditing(false)} />
+                ) : (
                 <dl className="divide-y">
                   <Row label="Phone" value={fmtPhone(p.phone_number)} />
                   <Row label="Email" value={p.email} />
@@ -203,6 +266,7 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                   {p.kind === "counsellee" && <Row label="Session" value={fmtDateTime(p.session_at)} />}
                   <Row label="Captured" value={`${fmtDate(p.created_at)} · ${p.source.replace("-", " ")}`} />
                 </dl>
+                )}
               </section>
 
               <section>
@@ -252,5 +316,97 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+type Draft = Record<"name" | "phone_number" | "email" | "gender" | "age_group" | "country" | "state" | "address" | "nearest_bus_stop" | "denomination" | "occupation" | "counselling_reason", string>;
+
+/** Edit someone's details in place; only what changed is sent. */
+function DetailsForm({ person: p, busy, onSave, onCancel }: { person: Convert | Counsellee; busy: boolean; onSave: (patch: Record<string, string | null>) => void; onCancel: () => void }) {
+  const start: Draft = {
+    name: p.name ?? "",
+    phone_number: p.phone_number ?? "",
+    email: p.email ?? "",
+    gender: p.gender ?? "",
+    age_group: p.age_group ?? "",
+    country: p.country ?? "",
+    state: p.state ?? "",
+    address: p.address ?? "",
+    nearest_bus_stop: p.nearest_bus_stop ?? "",
+    denomination: p.denomination ?? "",
+    occupation: p.occupation ?? "",
+    counselling_reason: p.kind === "counsellee" ? p.counselling_reason ?? "" : "",
+  };
+  const [d, setD] = useState(start);
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setD((x) => ({ ...x, [k]: e.target.value }));
+  const changed = (Object.keys(d) as (keyof Draft)[]).filter((k) => d[k].trim() !== start[k].trim());
+  const save = () => {
+    if (!d.name.trim()) return toast.error("Name can't be empty");
+    onSave(Object.fromEntries(changed.map((k) => [k, d[k].trim() || (k === "counselling_reason" ? "" : null)])));
+  };
+  const text = (k: keyof Draft, label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}, wide = false) => (
+    <label className={cn(labelCls, wide && "col-span-2")}>
+      {label}
+      <input className={fieldCls} value={d[k]} onChange={set(k)} {...extra} />
+    </label>
+  );
+  return (
+    <div className="rounded-xl border p-3">
+      <PortalLists />
+      <div className="grid grid-cols-2 gap-3">
+        {text("name", "Full name", {}, true)}
+        {text("phone_number", "Phone", { type: "tel" })}
+        {text("email", "Email", { type: "email" })}
+        <label className={labelCls}>
+          Gender
+          <select className={fieldCls} value={d.gender} onChange={set("gender")}>
+            <option value="">—</option>
+            <option>Female</option>
+            <option>Male</option>
+          </select>
+        </label>
+        <label className={labelCls}>
+          Age group
+          <select className={fieldCls} value={d.age_group} onChange={set("age_group")}>
+            <option value="">—</option>
+            {AGE_GROUPS.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </select>
+        </label>
+        {text("country", "Country", { list: "ymr-countries", placeholder: "Search or type" })}
+        {d.country === "Nigeria" ? (
+          <label className={labelCls}>
+            State
+            <select className={fieldCls} value={d.state} onChange={set("state")}>
+              <option value="">—</option>
+              {NIGERIAN_STATES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          text("state", "City / region")
+        )}
+        {text("address", "Address or area", {}, true)}
+        {text("nearest_bus_stop", "Nearest bus stop")}
+        {text("occupation", "Occupation")}
+        {text("denomination", "Church / denomination", { list: "ymr-churches", placeholder: "Search or type" }, true)}
+        {p.kind === "counsellee" && (
+          <label className={cn(labelCls, "col-span-2")}>
+            Reason for counselling
+            <textarea className={cn(fieldCls, "h-auto min-h-[10rem] resize-y py-2.5 leading-relaxed")} rows={7} maxLength={5000} value={d.counselling_reason} onChange={set("counselling_reason")} />
+          </label>
+        )}
+      </div>
+      <div className="mt-3 flex justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
+          Cancel
+        </Button>
+        <Button size="sm" onClick={save} disabled={busy || !changed.length}>
+          Save details
+        </Button>
+      </div>
+    </div>
   );
 }

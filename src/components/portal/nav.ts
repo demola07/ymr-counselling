@@ -28,7 +28,7 @@ export const NAV: NavItem[] = ([
   { to: "/portal", label: "Overview", icon: LayoutDashboard, group: "Work", end: true },
   { to: "/portal/capture", label: "AI Capture", icon: ScanLine, perm: "capture:use", group: "Work" },
   { to: "/portal/converts", label: "Converts", icon: Sparkles, perm: "converts:read", group: "Work" },
-  { to: "/portal/counsellees", label: "Counsellees", icon: HeartHandshake, perm: "counsellees:read", group: "Work" },
+  { to: "/portal/counsellees", label: "Counsellees", icon: HeartHandshake, perm: "counsellees:own", group: "Work" },
   { to: "/portal/team", label: "Counselling team", icon: UsersRound, perm: "team:read", group: "Work" },
   { to: "/portal/analytics", label: "Analytics", icon: BarChart3, perm: "analytics:read", group: "Insight" },
   { to: "/portal/notifications", label: "Notifications", icon: Megaphone, perm: "notifications:history", group: "Insight" },

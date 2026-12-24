@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { BookOpen, Church, MessageCircle } from "lucide-react";
-import { Chips, Field, FormShell, NavButtons, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { COUNTRY_ALIASES } from "@/config/countries";
+import { DENOMINATION_ALIASES } from "@/config/churches";
 import { AGE_GROUPS, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { toast } from "sonner";
 import { ApiError, api } from "@/data/api";
@@ -38,6 +40,7 @@ export default function NewBeliever() {
       (v) => ({
         phone_number: !isPhone(v.phone_number) ? "We need a phone number to follow up with you" : undefined,
         email: v.email && !isEmail(v.email) ? "That email doesn't look right" : undefined,
+        country: !v.country.trim() ? "Choose or type your country" : undefined,
         state: v.country === "Nigeria" && !v.state ? "Choose your state" : undefined,
       }),
       () => ({}),
@@ -60,14 +63,14 @@ export default function NewBeliever() {
           date_of_birth: null,
           age_group: (v.age_group || null) as AgeGroup | null,
           relationship_status: null,
-          country: v.country,
+          country: v.country.trim(),
           state: v.state || null,
           address: v.address || null,
           nearest_bus_stop: v.nearest_bus_stop || null,
           is_student: v.is_student,
           school: v.is_student ? v.school || null : null,
           occupation: v.is_student ? "Student" : v.occupation || null,
-          denomination: v.denomination || null,
+          denomination: v.denomination.trim() || null,
           online: v.online,
           availability_for_follow_up: v.availability_for_follow_up,
       });
@@ -142,12 +145,8 @@ export default function NewBeliever() {
                   <Field label="Email" optional error={f.errors.email}>
                     <input className={inputCls} type="email" autoComplete="email" value={v.email} onChange={(e) => f.set("email", e.target.value)} />
                   </Field>
-                  <Field label="Country">
-                    <select className={inputCls} value={v.country} onChange={(e) => f.set("country", e.target.value)}>
-                      {COUNTRIES.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
+                  <Field label="Country" error={f.errors.country} hint="Search, or type it if it isn't listed.">
+                    <SearchSelect value={v.country} onChange={(x) => f.set("country", x)} options={COUNTRIES} aliases={COUNTRY_ALIASES} placeholder="Search countries" />
                   </Field>
                   {v.country === "Nigeria" ? (
                     <Field label="State" error={f.errors.state}>
@@ -175,13 +174,8 @@ export default function NewBeliever() {
             {f.step === 2 && (
               <>
                 <h2 className="font-display text-3xl font-bold">A little more</h2>
-                <Field label="Do you attend a church?" optional>
-                  <select className={inputCls} value={v.denomination} onChange={(e) => f.set("denomination", e.target.value)}>
-                    <option value="">Select</option>
-                    {DENOMINATIONS.map((d) => (
-                      <option key={d}>{d}</option>
-                    ))}
-                  </select>
+                <Field label="Do you attend a church?" optional hint="Search, or type your church's name.">
+                  <SearchSelect value={v.denomination} onChange={(x) => f.set("denomination", x)} options={DENOMINATIONS} aliases={DENOMINATION_ALIASES} placeholder="Search churches" />
                 </Field>
                 <Field label="Are you a student?">
                   <Chips options={["Yes", "No"] as const} value={v.is_student ? "Yes" : "No"} onChange={(x) => f.set("is_student", x === "Yes")} />

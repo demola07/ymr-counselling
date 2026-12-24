@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Chips, Field, FormShell, NavButtons, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
+import { COUNTRY_ALIASES } from "@/config/countries";
+import { DENOMINATION_ALIASES } from "@/config/churches";
 import { AGE_GROUPS, COUNSELLING_TOPICS, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { toast } from "sonner";
 import { ApiError, api, type PublicCounsellingResult } from "@/data/api";
@@ -23,14 +25,16 @@ type V = {
   occupation: string;
   is_student: boolean;
   topics: string[];
+  topic_other: string;
   counselling_reason: string;
   preferred_mode: (typeof MODES)[number];
-  consent: boolean;
 };
+
+const REASON_MAX = 5000;
 
 export default function Counselling() {
   const f = useStepForm<V>(
-    { name: "", gender: "", age_group: "", phone_number: "", email: "", country: "Nigeria", state: "", address: "", denomination: "", occupation: "", is_student: false, topics: [], counselling_reason: "", preferred_mode: "In person at YMR", consent: false },
+    { name: "", gender: "", age_group: "", phone_number: "", email: "", country: "Nigeria", state: "", address: "", denomination: "", occupation: "", is_student: false, topics: [], topic_other: "", counselling_reason: "", preferred_mode: "In person at YMR" },
     [
       (v) => ({
         name: v.name.trim().split(/\s+/).length < 2 ? "Please enter your first and last name" : undefined,
@@ -38,12 +42,16 @@ export default function Counselling() {
         phone_number: !isPhone(v.phone_number) ? "Enter a valid phone number so we can reach you" : undefined,
         email: v.email && !isEmail(v.email) ? "That email doesn't look right" : undefined,
       }),
-      (v) => ({ state: v.country === "Nigeria" && !v.state ? "Choose your state" : undefined }),
       (v) => ({
-        topics: v.topics.length === 0 ? "Choose at least one area" : undefined,
+        country: !v.country.trim() ? "Choose or type your country" : undefined,
+        state: v.country === "Nigeria" && !v.state ? "Choose your state" : undefined,
+      }),
+      (v) => ({
+        topics: v.topics.length === 0 ? "Choose at least one, or Other" : undefined,
+        topic_other: v.topics.includes("Other") && !v.topic_other.trim() ? "Tell us in a few words" : undefined,
         counselling_reason: v.counselling_reason.trim().length < 10 ? "Tell us a little more (a sentence is fine)" : undefined,
       }),
-      (v) => ({ consent: !v.consent ? "Please confirm to continue" : undefined }),
+      () => ({}),
     ],
   );
   const [busy, setBusy] = useState(false);
@@ -64,18 +72,18 @@ export default function Counselling() {
           date_of_birth: null,
           age_group: (v.age_group || null) as AgeGroup | null,
           relationship_status: null,
-          country: v.country,
+          country: v.country.trim(),
           state: v.state || null,
           address: v.address || null,
           nearest_bus_stop: null,
           is_student: v.is_student,
           school: null,
           occupation: v.occupation || null,
-          denomination: v.denomination || null,
+          denomination: v.denomination.trim() || null,
           counselling_reason: v.counselling_reason.trim(),
           topics: v.topics,
+          topic_other: v.topics.includes("Other") ? v.topic_other.trim() || null : null,
           preferred_mode: v.preferred_mode,
-          consent: v.consent,
       });
       setDone(rec);
     } catch (err) {
@@ -135,12 +143,8 @@ export default function Counselling() {
               <>
                 <h2 className="font-display text-3xl font-bold">Where are you joining from?</h2>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Country">
-                    <select className={inputCls} value={v.country} onChange={(e) => f.set("country", e.target.value)}>
-                      {COUNTRIES.map((c) => (
-                        <option key={c}>{c}</option>
-                      ))}
-                    </select>
+                  <Field label="Country" error={f.errors.country} hint="Search, or type it if it isn't listed.">
+                    <SearchSelect value={v.country} onChange={(x) => f.set("country", x)} options={COUNTRIES} aliases={COUNTRY_ALIASES} placeholder="Search countries" />
                   </Field>
                   {v.country === "Nigeria" ? (
                     <Field label="State" error={f.errors.state}>
@@ -161,13 +165,8 @@ export default function Counselling() {
                   <input className={inputCls} value={v.address} onChange={(e) => f.set("address", e.target.value)} placeholder="e.g. Ikeja, Lagos" />
                 </Field>
                 <div className="grid gap-5 sm:grid-cols-2">
-                  <Field label="Church / denomination" optional>
-                    <select className={inputCls} value={v.denomination} onChange={(e) => f.set("denomination", e.target.value)}>
-                      <option value="">Select</option>
-                      {DENOMINATIONS.map((d) => (
-                        <option key={d}>{d}</option>
-                      ))}
-                    </select>
+                  <Field label="Church / denomination" optional hint="Search, or type your church's name.">
+                    <SearchSelect value={v.denomination} onChange={(x) => f.set("denomination", x)} options={DENOMINATIONS} aliases={DENOMINATION_ALIASES} placeholder="Search churches" />
                   </Field>
                   <Field label="Occupation" optional>
                     <input className={inputCls} value={v.occupation} onChange={(e) => f.set("occupation", e.target.value)} placeholder="e.g. Nurse" />
@@ -182,16 +181,26 @@ export default function Counselling() {
             {f.step === 2 && (
               <>
                 <h2 className="font-display text-3xl font-bold">What would you like to talk about?</h2>
-                <Field label="Choose all that apply" error={f.errors.topics}>
+                <Field label="Choose all that apply" error={f.errors.topics} hint="Nothing here fits? Choose Other and tell us.">
                   <Chips multiple options={COUNSELLING_TOPICS} value={v.topics} onChange={(x) => f.set("topics", x as string[])} />
                 </Field>
-                <Field label="In your own words" error={f.errors.counselling_reason} hint="Share as much or as little as you like. Only your counsellor will read this.">
+                {v.topics.includes("Other") && (
+                  <Field label="What would you like to talk about?" error={f.errors.topic_other}>
+                    <input className={inputCls} value={v.topic_other} maxLength={200} onChange={(e) => f.set("topic_other", e.target.value)} placeholder="In a few words, e.g. Visa and travel worries" autoFocus />
+                  </Field>
+                )}
+                <Field
+                  label="Tell us what's going on"
+                  error={f.errors.counselling_reason}
+                  hint={`Take your time and share as much as you can; it helps your counsellor prepare. Only your counsellor will read this. ${v.counselling_reason.length > REASON_MAX - 500 ? `${REASON_MAX - v.counselling_reason.length} characters left.` : ""}`}
+                >
                   <textarea
-                    className={`${inputCls} h-36 resize-none py-3`}
+                    className={`${inputCls} h-auto min-h-[16rem] resize-y py-3 leading-relaxed sm:min-h-[20rem]`}
+                    rows={12}
                     value={v.counselling_reason}
                     onChange={(e) => f.set("counselling_reason", e.target.value)}
-                    placeholder="What's on your heart?"
-                    maxLength={1500}
+                    placeholder="What's on your heart? What has been happening, how long, and how it's affecting you…"
+                    maxLength={REASON_MAX}
                   />
                 </Field>
                 <Field label="How would you like to meet?">
@@ -208,7 +217,7 @@ export default function Counselling() {
                     ["Phone", v.phone_number],
                     ["Email", v.email || "—"],
                     ["From", [v.state, v.country].filter(Boolean).join(", ")],
-                    ["Topics", v.topics.join(", ")],
+                    ["Topics", v.topics.map((t) => (t === "Other" && v.topic_other.trim() ? `Other: ${v.topic_other.trim()}` : t)).join(", ")],
                     ["Meet by", v.preferred_mode],
                   ].map(([k, val]) => (
                     <div key={k} className="flex justify-between gap-6 px-5 py-3.5 text-sm">
@@ -217,16 +226,13 @@ export default function Counselling() {
                     </div>
                   ))}
                 </dl>
-                <label className="flex cursor-pointer gap-3 rounded-2xl border border-gold/25 bg-gold/5 p-4 text-sm text-fg/80">
-                  <input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#f68b1e]" checked={v.consent} onChange={(e) => f.set("consent", e.target.checked)} />
+                <p className="flex gap-3 rounded-2xl border border-gold/25 bg-gold/5 p-4 text-sm text-fg/80">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                   <span>
-                    <span className="flex items-center gap-1.5 font-semibold text-fg">
-                      <Lock className="h-3.5 w-3.5 text-brand" /> Confidential
-                    </span>
-                    I agree that the YMR counselling team may contact me about this request. My details are only shared with my counsellor and the team lead.
+                    <span className="block font-semibold text-fg">Confidential</span>
+                    Your details will be kept confidential and protected.
                   </span>
-                </label>
-                {f.errors.consent && <p className="text-xs text-red-600 dark:text-red-400">{f.errors.consent}</p>}
+                </p>
               </>
             )}
           </StepPanel>

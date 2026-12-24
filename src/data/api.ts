@@ -105,6 +105,9 @@ export const CAPTURE_MODELS: AppSettings["capture_models"] = [
 const mockUploads: { edition: number; name: string; cards: number; failed: number }[] = [];
 const mockSettings: AppSettings = { capture_enabled: true, capture_model: "claude-opus-5-6", capture_models: CAPTURE_MODELS };
 
+/** What a new convert record needs; the server fills in the rest. */
+export type NewConvert = Omit<Convert, "id" | "kind" | "notes" | "created_at" | "follow_up_status" | "assigned_to" | "last_contacted_at">;
+
 const mockApi = {
   auth: {
     async login(email: string, password: string): Promise<Session> {
@@ -217,7 +220,7 @@ const mockApi = {
       c.notes = [...c.notes, note(actor, type, text)];
       db.patch(id, { notes: c.notes });
     },
-    async create(input: Omit<Convert, "id" | "kind" | "notes" | "created_at" | "follow_up_status" | "assigned_to" | "last_contacted_at">, actor: string) {
+    async create(input: NewConvert, actor: string): Promise<Convert> {
       await wait();
       const c: Convert = {
         ...input,
@@ -235,7 +238,7 @@ const mockApi = {
       return clone(c);
     },
     /** Save reviewed cards from AI Capture in one go (one activity line). */
-    async createMany(inputs: Parameters<typeof mockApi.converts.create>[0][], actor: string) {
+    async createMany(inputs: NewConvert[], actor: string): Promise<Convert[]> {
       const out: Convert[] = [];
       for (const input of inputs) out.push(await mockApi.converts.create(input, actor));
       return out;
@@ -266,7 +269,16 @@ const mockApi = {
           const who = db.staff.find((s) => s.id === patch.assigned_to)?.name ?? "nobody";
           notes.push(note(actor, "assignment", `Assigned to ${who}`));
         }
-        const full = { ...patch, notes };
+        let report: Partial<Counsellee> = {};
+        if (patch.session_report !== undefined) {
+          const text = patch.session_report?.trim() || null;
+          if (text !== (c.session_report ?? null)) {
+            notes.push(note(actor, "note", c.session_report ? "Session report updated" : "Session report written"));
+            report = { session_report: text, report_updated_at: new Date().toISOString(), report_by: actor };
+          }
+        }
+        const full = { ...patch, ...report, notes };
+        if (patch.session_report !== undefined && !report.report_by) delete full.session_report;
         Object.assign(c, full);
         db.patch(id, full);
       }
@@ -274,7 +286,7 @@ const mockApi = {
     },
     async create(input: Omit<Counsellee, "id" | "kind" | "notes" | "created_at" | "status" | "assigned_to" | "session_at" | "counsellor_comments" | "reference" | "topics" | "urgency"> & Partial<Pick<Counsellee, "topics">>, actor: string) {
       await wait(500, 900);
-      const { topics, urgency } = triage(input.counselling_reason, input.topics);
+      const { topics, urgency } = triage(input.counselling_reason, input.topics, input.topic_other);
       const c: Counsellee = {
         ...input,
         id: uid(`csl_${input.edition}_`),
@@ -345,20 +357,34 @@ const mockApi = {
     },
   },
 
+  /** Ask the data: a chat box that answers questions from the database. The demo answers from the in-browser data. */
+  assistant: {
+    async ask(messages: { role: "user" | "assistant"; content: string }[]): Promise<{ reply: string; tools: string[] }> {
+      await wait(700, 1200);
+      const conv = db.converts.filter((c) => c.edition === CURRENT_YEAR);
+      const cou = db.counsellees.filter((c) => c.edition === CURRENT_YEAR);
+      const q = messages[messages.length - 1]?.content.toLowerCase() ?? "";
+      const unassigned = cou.filter((c) => !c.assigned_to).length;
+      const reply = q.includes("counsel")
+        ? `YMR ${CURRENT_YEAR} has ${cou.length} counselling requests: ${unassigned} still waiting for a counsellor and ${cou.filter((c) => c.urgency === "high").length} marked high urgency.`
+        : `YMR ${CURRENT_YEAR} has ${conv.length} converts so far, ${conv.filter((c) => c.follow_up_status === "new").length} not contacted yet, and ${cou.length} counselling requests.`;
+      return { reply: `${reply}\n\n(Demo data. The live portal answers from the real database.)`, tools: ["edition_overview"] };
+    },
+  },
+
   /** Forms on the public website. */
   public: {
-    async counselling(input: Omit<Counsellee, "id" | "kind" | "notes" | "created_at" | "status" | "assigned_to" | "session_at" | "counsellor_comments" | "reference" | "topics" | "urgency" | "edition" | "source"> & { topics?: string[]; consent: boolean }): Promise<PublicCounsellingResult> {
-      const { consent: _consent, ...rest } = input;
-      const c = await mockApi.counsellees.create({ ...rest, edition: CURRENT_YEAR, source: "web-form" }, "Website");
+    async counselling(input: Omit<Counsellee, "id" | "kind" | "notes" | "created_at" | "status" | "assigned_to" | "session_at" | "counsellor_comments" | "reference" | "topics" | "urgency" | "edition" | "source"> & { topics?: string[] }): Promise<PublicCounsellingResult> {
+      const c = await mockApi.counsellees.create({ ...input, edition: CURRENT_YEAR, source: "web-form" }, "Website");
       return { reference: c.reference, first_name: c.name.split(" ")[0] ?? c.name, phone_number: c.phone_number ?? "", preferred_mode: c.preferred_mode };
     },
-    async newBeliever(input: PublicPerson & { online: boolean; availability_for_follow_up: boolean }) {
+    async newBeliever(input: PublicPerson & { online: boolean; availability_for_follow_up: boolean }): Promise<{ first_name: string }> {
       const c = await mockApi.converts.create(
         {
           gender: null, email: null, date_of_birth: null, age_group: null, relationship_status: null, country: "Nigeria", state: null, address: null,
           nearest_bus_stop: null, is_student: false, school: null, occupation: null, denomination: null,
           ...input, edition: CURRENT_YEAR, source: "web-form",
-        } as Parameters<typeof mockApi.converts.create>[0],
+        } as NewConvert,
         "Website",
       );
       return { first_name: c.name.split(" ")[0] ?? c.name };
@@ -595,8 +621,8 @@ export type ApiShape = typeof mockApi;
 export const api: ApiShape = API_MODE === "http" ? createHttpApi() : mockApi;
 
 /** Keyword triage that stands in for the AI classifier in mock mode. */
-export function triage(text: string, chosen?: string[]) {
-  const t = text.toLowerCase();
+export function triage(text: string, chosen?: string[], other?: string | null) {
+  const t = `${text} ${other ?? ""}`.toLowerCase();
   const rules: [string, RegExp][] = [
     ["Mental & emotional health", /anxi|depress|lonely|suicid|overwhelm|panic|fear|low/],
     ["Relationships & marriage", /relationship|marri|fianc|boyfriend|girlfriend|wife|husband|breakup/],
@@ -609,7 +635,7 @@ export function triage(text: string, chosen?: string[]) {
     ["Ministry & calling", /ministry|calling|call to|pastor|fellowship/],
   ];
   const found = rules.filter(([, re]) => re.test(t)).map(([k]) => k);
-  const topics = [...new Set([...(chosen ?? []), ...found])].filter((x) => (COUNSELLING_TOPICS as readonly string[]).includes(x));
+  const topics = [...new Set([...(chosen ?? []), ...found, ...(other?.trim() ? ["Other"] : [])])].filter((x) => (COUNSELLING_TOPICS as readonly string[]).includes(x));
   if (!topics.length) topics.push("Spiritual growth");
   const urgency = /suicid|kill myself|end it|harm|abuse|danger/.test(t)
     ? "high"

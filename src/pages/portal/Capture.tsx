@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, PowerOff, RotateCcw, ScanLine, Trash2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, PowerOff, RotateCcw, ScanLine, Send, Trash2, UploadCloud, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
@@ -9,14 +9,15 @@ import { PageHeader, Panel } from "@/components/portal/kit";
 import { Button } from "@/components/ui/button";
 import { AGE_GROUPS, NIGERIAN_STATES } from "@/config/site";
 import { useEdition } from "@/context/EditionContext";
-import { api, ApiError } from "@/data/api";
+import { api, ApiError, type NewConvert } from "@/data/api";
 import { useInvalidate, useSettings } from "@/hooks/queries";
 import { fmtNum } from "@/lib/format";
 import { uid } from "@/lib/rng";
 import { cn } from "@/lib/utils";
 import type { AgeGroup, ExtractedForm, Gender } from "@/types";
 
-const FIELDS: { key: string; label: string; type?: "select" | "bool"; options?: readonly string[]; wide?: boolean; only?: "convert" | "counsellee" }[] = [
+/** Convert cards. Counselling requests are added on the Counsellees page. */
+const FIELDS: { key: string; label: string; type?: "select" | "bool"; options?: readonly string[]; wide?: boolean }[] = [
   { key: "name", label: "Full name", wide: true },
   { key: "phone_number", label: "Phone" },
   { key: "email", label: "Email" },
@@ -28,15 +29,16 @@ const FIELDS: { key: string; label: string; type?: "select" | "bool"; options?: 
   { key: "denomination", label: "Church" },
   { key: "occupation", label: "Occupation" },
   { key: "is_student", label: "Student", type: "bool" },
-  { key: "online", label: "Online convert", type: "bool", only: "convert" },
-  { key: "counselling_reason", label: "Reason for counselling", wide: true, only: "counsellee" },
+  { key: "online", label: "Online convert", type: "bool" },
 ];
+
+/** A form worth saving: someone typed or read at least a name or a phone number. */
+const hasData = (x: ExtractedForm) => !!(String(x.fields.name ?? "").trim() || String(x.fields.phone_number ?? "").trim());
 
 export default function Capture() {
   const { user } = useAuth();
   const { year, isCurrent } = useEdition();
   const invalidate = useInvalidate();
-  const [kind, setKind] = useState<"convert" | "counsellee">("convert");
   const [items, setItems] = useState<ExtractedForm[]>([]);
   const [drag, setDrag] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -55,7 +57,7 @@ export default function Capture() {
         id: uid("cap_"),
         fileName: f.name,
         previewUrl: f.type.startsWith("image/") ? URL.createObjectURL(f) : "",
-        kind,
+        kind: "convert",
         status: "queued",
         fields: {},
         confidence: {},
@@ -70,7 +72,7 @@ export default function Capture() {
         for (let job = queue.shift(); job; job = queue.shift()) {
           update(job.id, { status: "reading" });
           try {
-            const r = await api.capture.extract(job.f, kind, year, batch);
+            const r = await api.capture.extract(job.f, "convert", year, batch);
             update(job.id, { ...r, status: "ready" });
           } catch (e) {
             update(job.id, { status: "error", error: e instanceof ApiError ? e.message : "Couldn't read this card. Type it in below." });
@@ -79,25 +81,29 @@ export default function Capture() {
       };
       await Promise.all([worker(), worker(), worker()]);
     },
-    [kind, year],
+    [year],
   );
 
   const manual = () =>
     setItems((xs) => [
-      { id: uid("cap_"), fileName: "Typed in", previewUrl: "", kind, status: "ready", fields: { edition: year, country: "Nigeria" }, confidence: {}, duplicateOf: null },
+      { id: uid("cap_"), fileName: "Typed in", previewUrl: "", kind: "convert", status: "ready", fields: { edition: year, country: "Nigeria" }, confidence: {}, duplicateOf: null },
       ...xs,
     ]);
 
   const approved = items.filter((x) => x.status === "approved");
   const ready = items.filter((x) => x.status === "ready");
+  // Submit all: every form that's been read or typed in and has a name or phone,
+  // except possible duplicates nobody has approved yet
+  const submittable = items.filter((x) => (x.status === "approved" || ((x.status === "ready" || x.status === "error") && !x.duplicateOf)) && hasData(x));
+  const heldBack = items.filter((x) => x.status === "ready" && x.duplicateOf).length;
 
-  const save = async () => {
+  const save = async (which: ExtractedForm[]) => {
+    if (!which.length) return;
     setSaving(true);
     try {
-      const converts: Parameters<typeof api.converts.create>[0][] = [];
-      for (const it of approved) {
+      const converts: NewConvert[] = which.map((it) => {
         const f = it.fields;
-        const base = {
+        return {
           edition: year,
           name: String(f.name ?? "").trim() || "Unnamed",
           gender: (f.gender ?? null) as Gender | null,
@@ -114,17 +120,18 @@ export default function Capture() {
           school: f.school ?? null,
           occupation: f.occupation ?? null,
           denomination: f.denomination ?? null,
-          source: it.previewUrl ? ("form-upload" as const) : ("manual" as const),
+          source: it.fileName === "Typed in" ? ("manual" as const) : ("form-upload" as const),
+          online: !!f.online,
+          availability_for_follow_up: f.availability_for_follow_up ?? true,
         };
-        if (it.kind === "convert") converts.push({ ...base, online: !!f.online, availability_for_follow_up: f.availability_for_follow_up ?? true });
-        else await api.counsellees.create({ ...base, counselling_reason: f.counselling_reason ?? "", preferred_mode: "In person at YMR" }, user!.name);
-      }
-      // One request, one line in the activity log
-      if (converts.length) await api.converts.createMany(converts, user!.name);
+      });
+      // One request per 200 forms, one line each in the activity log
+      for (let i = 0; i < converts.length; i += 200) await api.converts.createMany(converts.slice(i, i + 200), user!.name);
       await invalidate();
-      toast.success(`Saved ${fmtNum(approved.length)} ${kind === "convert" ? "converts" : "counsellees"} to YMR ${year}`);
-      approved.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
-      setItems((xs) => xs.filter((x) => x.status !== "approved"));
+      toast.success(`Saved ${fmtNum(which.length)} convert${which.length === 1 ? "" : "s"} to YMR ${year}`, heldBack ? { description: `${fmtNum(heldBack)} possible duplicate${heldBack === 1 ? " is" : "s are"} left for you to check.` } : undefined);
+      const done = new Set(which.map((x) => x.id));
+      which.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
+      setItems((xs) => xs.filter((x) => !done.has(x.id)));
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "Couldn't save. Try again.");
     } finally {
@@ -137,18 +144,7 @@ export default function Capture() {
       <PageHeader
         eyebrow={`Saving into YMR ${year}${reader && !off ? ` · read by ${reader}` : ""}`}
         title="AI Capture"
-        description="Snap or scan the paper cards from the altar and counselling tent. AI reads the handwriting; you check and approve."
-        actions={
-          <>
-          <div className="flex rounded-lg border p-0.5" role="radiogroup" aria-label="Form type">
-            {(["convert", "counsellee"] as const).map((k) => (
-              <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("rounded-md px-3 py-1.5 text-xs font-semibold capitalize", kind === k ? "bg-ember text-ink" : "text-muted-foreground")}>
-                {k} forms
-              </button>
-            ))}
-          </div>
-          </>
-        }
+        description="Snap or scan the convert cards from the altar, or type them in. AI reads the handwriting; you check and submit. Counselling requests are added on the Counsellees page."
       />
 
       {!isCurrent && (
@@ -226,9 +222,14 @@ export default function Capture() {
                 <CheckCheck className="mr-1.5 h-4 w-4" /> Approve all clean
               </Button>
             )}
-            <Button size="sm" disabled={!approved.length || saving} onClick={save}>
-              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}
-              Save {approved.length ? fmtNum(approved.length) : ""} to database
+            {approved.length > 0 && approved.length < submittable.length && (
+              <Button variant="outline" size="sm" disabled={saving} onClick={() => save(approved)}>
+                <Check className="mr-1.5 h-4 w-4" /> Save {fmtNum(approved.length)} approved
+              </Button>
+            )}
+            <Button size="sm" disabled={!submittable.length || saving} onClick={() => save(submittable)} title={heldBack ? `${heldBack} possible duplicates stay for you to check` : undefined}>
+              {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
+              Submit all{submittable.length ? ` ${fmtNum(submittable.length)}` : ""}
             </Button>
           </div>
         </div>
@@ -250,7 +251,7 @@ export default function Capture() {
             {[
               ["Upload", "Photograph a stack of cards on a table — one card per photo works best."],
               ["Review", "Fields the AI is unsure about are highlighted. Possible duplicates are flagged."],
-              ["Save", "Approved forms go straight into the follow-up pipeline for this edition."],
+              ["Submit", "Submit all saves every form in one go, straight into the follow-up pipeline for this edition."],
             ].map(([t, d], i) => (
               <li key={t} className="flex gap-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ember/15 text-xs font-bold text-ember">{i + 1}</span>
@@ -296,7 +297,7 @@ function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChang
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{item.fileName}</p>
               <p className="text-xs capitalize text-muted-foreground">
-                {item.kind} form
+                Convert card
                 {!reading && low > 0 && <span className="ml-2 text-amber-600 dark:text-status-warning">· {low} field{low > 1 ? "s" : ""} to check</span>}
               </p>
             </div>
@@ -340,7 +341,7 @@ function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChang
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              {FIELDS.filter((f) => !f.only || f.only === item.kind).map((f) => {
+              {FIELDS.map((f) => {
                 const v = (item.fields as Record<string, unknown>)[f.key];
                 const c = item.confidence[f.key];
                 const unsure = c !== undefined && c < 0.8;

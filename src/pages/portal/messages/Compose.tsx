@@ -269,7 +269,7 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
               </div>
               {preview.recipients > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {(Object.entries(preview.by_kind) as [MsgPersonKind, number][]).map(([k, n]) => (
+                  {(Object.entries(preview.by_kind) as [MsgReachKind, number][]).map(([k, n]) => (
                     <span key={k} className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">
                       {plural(n, ...KIND_LABEL[k])}
                     </span>

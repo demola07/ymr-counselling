@@ -71,6 +71,7 @@ export const COUNSELLING_TOPICS = [
   "Addiction & habits",
   "Ministry & calling",
   "Grief & loss",
+  "Other",
 ] as const;
 
 export const NIGERIAN_STATES = [
@@ -80,11 +81,8 @@ export const NIGERIAN_STATES = [
   "Taraba", "Yobe", "Zamfara",
 ];
 
-export const COUNTRIES = ["Nigeria", "Ghana", "United Kingdom", "United States", "Canada", "South Africa", "Kenya", "Other"];
+export { COUNTRIES } from "./countries";
 
 export const AGE_GROUPS = ["Under 18", "18-24", "25-30", "31-35", "36-45", "46+"] as const;
 
-export const DENOMINATIONS = [
-  "RCCG", "Catholic", "Anglican", "Methodist", "Baptist", "Winners (Living Faith)", "Deeper Life",
-  "Christ Embassy", "Foursquare", "CAC", "Daystar", "COZA", "Harvesters", "Other", "None",
-];
+export { DENOMINATIONS } from "./churches";

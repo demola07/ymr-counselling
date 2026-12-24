@@ -83,7 +83,7 @@ export default function App() {
                       <Route index element={<Overview />} />
                       <Route path="capture" element={<RequireAuth permission="capture:use"><Capture /></RequireAuth>} />
                       <Route path="converts" element={<RequireAuth permission="converts:read"><Converts /></RequireAuth>} />
-                      <Route path="counsellees" element={<RequireAuth permission="counsellees:read"><Counsellees /></RequireAuth>} />
+                      <Route path="counsellees" element={<RequireAuth permission="counsellees:own"><Counsellees /></RequireAuth>} />
                       <Route path="team" element={<RequireAuth permission="team:read"><Team /></RequireAuth>} />
                       <Route path="analytics" element={<RequireAuth permission="analytics:read"><Analytics /></RequireAuth>} />
                       <Route path="notifications" element={<RequireAuth permission="notifications:history">{FEATURES.notifications ? <Notifications /> : <ComingSoon title="Notifications" />}</RequireAuth>} />
