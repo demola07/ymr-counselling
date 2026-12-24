@@ -214,6 +214,8 @@ export interface AppSettings {
 export type MsgChannel = "sms" | "email";
 export type MsgGroupKind = "converts" | "counsellees" | "team";
 export type MsgPersonKind = "convert" | "counsellee" | "staff";
+/** Who a message reached: someone in the portal, or a number or email typed in ("other"). */
+export type MsgReachKind = MsgPersonKind | "other";
 export type MsgValue = string | number | boolean;
 
 export interface MsgGroup {
@@ -231,6 +233,8 @@ export interface MsgAudience {
   edition: number;
   groups: MsgGroup[];
   people: MsgPicked[];
+  /** Phone numbers or emails typed in, optionally with a name ("Ada Obi 0803 111 1111"). */
+  typed: string[];
 }
 export interface MsgFieldOption {
   key: string;
@@ -250,9 +254,14 @@ export interface MsgPreview {
   no_address: number;
   duplicates: number;
   opted_out: number;
-  by_kind: Partial<Record<MsgPersonKind, number>>;
+  by_kind: Partial<Record<MsgReachKind, number>>;
   label: string;
-  sample: { kind: MsgPersonKind; name: string }[];
+  sample: { kind: MsgReachKind; name: string }[];
+  typed: number;
+  /** Typed-in entries that only work on the other channel (an email when sending an SMS) */
+  typed_other_channel: number;
+  typed_invalid: string[];
+  typed_invalid_count: number;
   too_many: boolean;
 }
 export interface MsgContent {
@@ -281,8 +290,8 @@ export interface MsgBatch {
 }
 export interface MsgRecipient {
   id: number;
-  kind: MsgPersonKind;
-  person_id: number;
+  kind: MsgReachKind;
+  person_id: number | null;
   name: string | null;
   address: string;
   status: "pending" | "sent" | "failed";

@@ -29,6 +29,7 @@ const audienceOut = (a: MsgAudience) => ({
   edition: a.edition,
   groups: a.groups.map((g) => ({ kind: g.kind, filters: Object.fromEntries(Object.entries(g.filters).map(([k, vs]) => [k, k === "assigned" ? vs.map((v) => (v === "__none__" ? v : idIn(String(v)) ?? v)) : vs])) })),
   people: a.people.map((p) => ({ kind: p.kind, id: idIn(p.id) })),
+  typed: a.typed ?? [],
 });
 
 // ---- transport ------------------------------------------------------------------
@@ -251,7 +252,6 @@ export function createHttpApi(): ApiShape {
     messages: {
       options: (edition: number) => request<MsgOptions>("GET", `/messages/options?edition=${edition}`),
       preview: (channel: MsgChannel, audience: MsgAudience) => request<MsgPreview>("POST", "/messages/preview", { channel, audience: audienceOut(audience) }),
-      test: (content: MsgContent) => request<{ status: string; to: string }>("POST", "/messages/test", content),
       send: (content: MsgContent, audience: MsgAudience) => request<MsgBatch>("POST", "/messages", { ...content, audience: audienceOut(audience) }),
       list: (edition: number) => request<MsgBatch[]>("GET", `/messages?edition=${edition}`),
       get: (id: number) => request<MsgBatchDetail>("GET", `/messages/${id}`),

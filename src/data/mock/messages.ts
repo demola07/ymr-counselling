@@ -1,5 +1,5 @@
 /** Demo-mode stand-in for /api/messages: same shapes, worked out from the in-browser data. Nothing is sent. */
-import type { MsgAudience, MsgBatch, MsgBatchDetail, MsgChannel, MsgContent, MsgGroupKind, MsgOptions, MsgPersonKind, MsgPreview, MsgRecipient, MsgValue } from "@/types";
+import type { MsgAudience, MsgBatch, MsgBatchDetail, MsgChannel, MsgContent, MsgGroupKind, MsgOptions, MsgPersonKind, MsgPreview, MsgReachKind, MsgRecipient, MsgValue } from "@/types";
 import { db } from "./db";
 
 type Row = Record<string, unknown> & { id: string; name: string; email: string | null; phone_number: string | null };
@@ -38,8 +38,23 @@ const matches = (r: Row, key: string, values: MsgValue[]) => {
   return v === null || v === undefined || v === "" ? values.includes(NONE) : values.some((x) => String(x) === String(v));
 };
 
+/** Same rules as the server: each line (or comma-separated piece) holds an email or a phone number, and maybe a name. */
+export function parseTyped(entries: string[]) {
+  const people: Row[] = [];
+  const bad: string[] = [];
+  entries.flatMap((e) => e.split(/[\n,;]+/)).map((c) => c.trim()).filter(Boolean).forEach((c, i) => {
+    const email = c.match(/[^@\s<>"',;()]+@[^@\s<>"',;()]+\.[A-Za-z]{2,}/)?.[0];
+    const phone = email ? undefined : c.match(/(?:\+|00)?\d[\d\s().-]{6,}\d/)?.[0];
+    const found = email ?? phone;
+    if (!found || (phone && phone.replace(/\D/g, "").length < 10)) return void bad.push(c.slice(0, 80));
+    const name = c.replace(found, " ").replace(/[<>"'():|-]+/g, " ").replace(/\s+/g, " ").trim();
+    people.push({ id: `typed_${i}`, name, email: email?.toLowerCase() ?? null, phone_number: phone ?? null });
+  });
+  return { people, bad };
+}
+
 function resolve(a: MsgAudience) {
-  const out = new Map<string, { kind: MsgPersonKind; row: Row }>();
+  const out = new Map<string, { kind: MsgReachKind; row: Row }>();
   for (const g of a.groups)
     for (const r of rows(g.kind, a.edition))
       if (Object.entries(g.filters).every(([k, vs]) => !vs.length || matches(r, k, vs))) out.set(r.id, { kind: KIND[g.kind], row: r });
@@ -50,6 +65,7 @@ function resolve(a: MsgAudience) {
     if (p.kind === "convert" && r.availability_for_follow_up === false) optedOut++;
     else out.set(r.id, { kind: p.kind, row: r });
   }
+  for (const r of parseTyped(a.typed ?? []).people) out.set(r.id, { kind: "other", row: r });
   return { people: [...out.values()], optedOut };
 }
 const addr = (r: Row, ch: MsgChannel) => (ch === "sms" ? (r.phone_number ?? "").replace(/\D/g, "").slice(-10) || null : r.email?.toLowerCase() || null);
@@ -95,18 +111,16 @@ export const mockMessages = {
     }
     const by_kind: MsgPreview["by_kind"] = {};
     for (const p of reach) by_kind[p.kind] = (by_kind[p.kind] ?? 0) + 1;
-    const label = [...a.groups.map((g) => [{ converts: "Converts", counsellees: "Counsellees", team: "The team" }[g.kind], ...Object.entries(g.filters).filter(([, v]) => v.length).map(([k, v]) => v.map((x) => valueLabel(k, x)).join(", "))].join(" · ")), a.people.length ? `${a.people.length} picked` : ""].filter(Boolean).join(" + ");
-    return { people: people.length, recipients: reach.length, no_address: missing, duplicates: dupes, opted_out: optedOut, by_kind, label: label || "Nobody", sample: reach.slice(0, 8).map((p) => ({ kind: p.kind, name: p.row.name })), too_many: reach.length > 5000 };
-  },
-
-  async test(c: MsgContent) {
-    return { status: "sent", to: c.channel === "sms" ? "…0000" : "you@example.com" };
+    const typed = parseTyped(a.typed ?? []);
+    const otherChannel = typed.people.filter((r) => !addr(r, channel)).length;
+    const label = [...a.groups.map((g) => [{ converts: "Converts", counsellees: "Counsellees", team: "The team" }[g.kind], ...Object.entries(g.filters).filter(([, v]) => v.length).map(([k, v]) => v.map((x) => valueLabel(k, x)).join(", "))].join(" · ")), a.people.length ? `${a.people.length} picked` : "", typed.people.length ? `${typed.people.length} typed in` : ""].filter(Boolean).join(" + ");
+    return { people: people.length, recipients: reach.length, no_address: missing - otherChannel, duplicates: dupes, opted_out: optedOut, by_kind, label: label || "Nobody", sample: reach.slice(0, 8).map((p) => ({ kind: p.kind, name: p.row.name || (addr(p.row, channel) ?? "") })), too_many: reach.length > 5000, typed: typed.people.length, typed_other_channel: otherChannel, typed_invalid: typed.bad.slice(0, 20), typed_invalid_count: typed.bad.length };
   },
 
   async send(c: MsgContent, a: MsgAudience): Promise<MsgBatch> {
     const p = await mockMessages.preview(c.channel, a);
     const { people } = resolve(a);
-    const recipients: MsgRecipient[] = people.slice(0, p.recipients).map((x, i) => ({ id: i + 1, kind: x.kind, person_id: i + 1, name: x.row.name, address: addr(x.row, c.channel) ?? "", status: "sent", error: null, sent_at: new Date().toISOString() }));
+    const recipients: MsgRecipient[] = people.slice(0, p.recipients).map((x, i) => ({ id: i + 1, kind: x.kind, person_id: x.kind === "other" ? null : i + 1, name: x.row.name || null, address: addr(x.row, c.channel) ?? "", status: "sent", error: null, sent_at: new Date().toISOString() }));
     const b: MsgBatchDetail = { id: batches.length + 1, edition: a.edition, channel: c.channel, subject: c.subject ?? null, heading: c.heading ?? null, message: c.message, audience_label: p.label, status: "sent", total: recipients.length, sent: recipients.length, failed: 0, pending: 0, created_by: "Demo user", created_at: new Date().toISOString(), finished_at: new Date().toISOString(), recipients };
     batches.unshift(b);
     return b;

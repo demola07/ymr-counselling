@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, FlaskConical, HeartHandshake, Info, Mail, MessageSquare, Plus, Search, Send, Sparkles, UsersRound, X } from "lucide-react";
+import { AlertTriangle, Check, HeartHandshake, Info, Keyboard, Mail, MessageSquare, Plus, Search, Send, Sparkles, UsersRound, X } from "lucide-react";
 import { toast } from "sonner";
 import { Panel } from "@/components/portal/kit";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -14,14 +14,14 @@ import { api, ApiError } from "@/data/api";
 import { qk, useConverts, useCounsellees, useMsgOptions, useStaff } from "@/hooks/queries";
 import { fmtNaira, fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { MsgAudience, MsgChannel, MsgGroup, MsgGroupKind, MsgPersonKind, MsgPicked, MsgPreview, MsgValue } from "@/types";
+import type { MsgAudience, MsgChannel, MsgGroup, MsgGroupKind, MsgPicked, MsgPreview, MsgReachKind, MsgValue } from "@/types";
 
 const GROUPS: { kind: MsgGroupKind; label: string; icon: typeof Sparkles; hint: string }[] = [
   { kind: "converts", label: "Converts", icon: Sparkles, hint: "New believers" },
   { kind: "counsellees", label: "Counsellees", icon: HeartHandshake, hint: "People who asked for counselling" },
   { kind: "team", label: "Team", icon: UsersRound, hint: "Counsellors and admins" },
 ];
-const KIND_LABEL: Record<MsgPersonKind, [string, string]> = { convert: ["convert", "converts"], counsellee: ["counsellee", "counsellees"], staff: ["team member", "team members"] };
+const KIND_LABEL: Record<MsgReachKind, [string, string]> = { convert: ["convert", "converts"], counsellee: ["counsellee", "counsellees"], staff: ["team member", "team members"], other: ["typed in", "typed in"] };
 
 const STARTERS = [
   { label: "Welcome a new believer", subject: "Welcome to the family, {name}!", message: "We're so glad you gave your life to Jesus at YMR. Someone from our counselling team will reach out soon to pray with you and help you take your next steps.\n\nIf you'd like to talk sooner, call or email us." },
@@ -47,21 +47,23 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
   const options = useMsgOptions();
   const [groups, setGroups] = useState<MsgGroup[]>([]);
   const [people, setPeople] = useState<MsgPicked[]>(initialPeople ?? []);
+  const [typedText, setTypedText] = useState("");
   const [channel, setChannel] = useState<MsgChannel>("sms");
   const [subject, setSubject] = useState("");
   const [heading, setHeading] = useState("");
   const [message, setMessage] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState<"test" | "send" | null>(null);
+  const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (initialPeople?.length) setPeople(initialPeople);
   }, [initialPeople]);
 
-  const audience: MsgAudience = useMemo(() => ({ edition: year, groups, people }), [year, groups, people]);
+  const typed = useMemo(() => typedText.split(/[\n,;]+/).map((t) => t.trim()).filter(Boolean), [typedText]);
+  const audience: MsgAudience = useMemo(() => ({ edition: year, groups, people, typed }), [year, groups, people, typed]);
   const key = useDebounced(JSON.stringify(audience), 350);
-  const hasAudience = groups.length > 0 || people.length > 0;
+  const hasAudience = groups.length > 0 || people.length > 0 || typed.length > 0;
   const previewFor = (ch: MsgChannel) => ({
     queryKey: ["msg-preview", ch, key],
     queryFn: () => api.messages.preview(ch, JSON.parse(key) as MsgAudience),
@@ -105,19 +107,8 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
   const content = () => ({ channel, message, ...(channel === "email" ? { subject, heading: heading || undefined } : {}) });
   const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
-  const sendTest = async () => {
-    setBusy("test");
-    try {
-      const r = await api.messages.test(content());
-      toast.success(`Test sent to ${r.to}. Check how it looks before sending to everyone.`);
-    } catch (e) {
-      toast.error(errorText(e));
-    } finally {
-      setBusy(null);
-    }
-  };
   const send = async () => {
-    setBusy("send");
+    setBusy(true);
     try {
       const b = await api.messages.send(content(), audience);
       toast.success(`Sending to ${plural(b.total, "person", "people")}. You can follow it under Sent.`);
@@ -127,11 +118,12 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
     } catch (e) {
       toast.error(errorText(e));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
-  const sampleName = preview?.sample[0]?.name.split(/\s+/)[0] ?? "Ada";
+  const first = preview?.sample[0];
+  const sampleName = first && (first.kind !== "other" || !/[@\d]/.test(first.name)) ? first.name.split(/\s+/)[0] : first ? "there" : "Ada";
   const personal = (t: string) => t.replace(/\{\s*(first_?name|name)\s*\}/gi, sampleName.charAt(0).toUpperCase() + sampleName.slice(1).toLowerCase());
 
   if (!options.data) return <Skeleton className="h-[480px] rounded-2xl" />;
@@ -140,7 +132,7 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <div className="min-w-0 space-y-6">
-        <Panel title="1. Who should get it?" description="Pick one or more groups, and narrow them down if you like. You can also add people by name.">
+        <Panel title="1. Who should get it?" description="Pick one or more groups and narrow them down if you like. You can also add people by name, or type in phone numbers and emails.">
           <div className="grid gap-3 sm:grid-cols-3">
             {GROUPS.map((g) => {
               const on = groups.some((x) => x.kind === g.kind);
@@ -171,6 +163,7 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
           ))}
 
           <PeoplePicker people={people} onChange={setPeople} />
+          <TypedIn value={typedText} onChange={setTypedText} count={typed.length} />
         </Panel>
 
         <Panel title="2. Send it as">
@@ -285,8 +278,19 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
               )}
               <p className="text-xs text-muted-foreground">{preview.label}</p>
               <ul className="space-y-1 text-xs">
-                {preview.no_address > 0 && <Note>{plural(preview.no_address, "person has", "people have")} no {channel === "sms" ? "usable phone number" : "email address"}{preview.recipients === 0 && channel === "sms" ? "" : ""}</Note>}
+                {preview.no_address > 0 && <Note>{plural(preview.no_address, "person has", "people have")} no {channel === "sms" ? "usable phone number" : "email address"}</Note>}
                 {preview.duplicates > 0 && <Note>{plural(preview.duplicates, "duplicate", "duplicates")} merged, so nobody gets it twice</Note>}
+                {preview.typed_other_channel > 0 && (
+                  <Note>
+                    {plural(preview.typed_other_channel, channel === "sms" ? "typed-in email" : "typed-in number", channel === "sms" ? "typed-in emails" : "typed-in numbers")} left out of {channel === "sms" ? "an SMS" : "an email"}
+                  </Note>
+                )}
+                {preview.typed_invalid_count > 0 && (
+                  <Note warn>
+                    {preview.typed_invalid_count === 1 ? "This isn't" : `${preview.typed_invalid_count} entries aren't`} a phone number or email, so {preview.typed_invalid_count === 1 ? "it's" : "they're"} skipped: {preview.typed_invalid.slice(0, 5).map((t) => `"${t}"`).join(", ")}
+                    {preview.typed_invalid_count > 5 && " …"}
+                  </Note>
+                )}
                 {preview.opted_out > 0 && <Note>{plural(preview.opted_out, "convert", "converts")} left out: they asked not to be followed up</Note>}
                 {preview.too_many && <Note warn>That's more than 5,000 people. Narrow it down and send in parts.</Note>}
               </ul>
@@ -314,11 +318,8 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
         </Panel>
 
         <div className="flex flex-col gap-2">
-          <Button size="lg" disabled={!canSend || busy !== null} onClick={() => setConfirm(true)}>
+          <Button size="lg" disabled={!canSend || busy} onClick={() => setConfirm(true)}>
             <Send className="mr-2 h-4 w-4" /> {hasAudience && preview ? `Send to ${plural(reach, "person", "people")}` : "Send"}
-          </Button>
-          <Button variant="outline" disabled={!ready?.ready || !message.trim() || (channel === "email" && !subject.trim()) || busy !== null} onClick={sendTest}>
-            <FlaskConical className="mr-2 h-4 w-4" /> {busy === "test" ? "Sending test…" : `Send a test to myself`}
           </Button>
         </div>
       </aside>
@@ -334,15 +335,15 @@ export function Compose({ initialPeople, onSent }: { initialPeople?: MsgPicked[]
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy === "send"}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={busy === "send"}
+              disabled={busy}
               onClick={(e) => {
                 e.preventDefault();
                 void send();
               }}
             >
-              {busy === "send" ? "Sending…" : "Send now"}
+              {busy ? "Sending…" : "Send now"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -497,6 +498,48 @@ function PeoplePicker({ people, onChange }: { people: MsgPicked[]; onChange: (p:
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function TypedIn({ value, onChange, count }: { value: string; onChange: (v: string) => void; count: number }) {
+  const [open, setOpen] = useState(false);
+  if (!open && !value)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ember-text hover:underline">
+        <Keyboard className="h-4 w-4" /> Type in phone numbers or emails
+      </button>
+    );
+  return (
+    <div className="mt-5">
+      <div className="mb-1.5 flex items-end justify-between gap-2">
+        <p className="text-sm font-semibold">
+          Phone numbers or emails <span className="font-normal text-muted-foreground">(for people not in the portal)</span>
+        </p>
+        {count > 0 && <span className="text-xs text-muted-foreground">{plural(count, "entry", "entries")}</span>}
+      </div>
+      <Textarea
+        autoFocus={!value}
+        className="min-h-[96px] font-mono text-xs"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={"One per line, or separated by commas. Add a name if you like:\nAda Obi 0803 111 2222\n+234 809 777 5678\ntolu@example.com"}
+      />
+      <div className="mt-1 flex justify-between gap-2 text-xs text-muted-foreground">
+        <span>Numbers get the SMS and emails get the email. Paste a list straight from a spreadsheet if you like.</span>
+        {value && (
+          <button
+            type="button"
+            className="shrink-0 font-semibold hover:text-foreground"
+            onClick={() => {
+              onChange("");
+              setOpen(false);
+            }}
+          >
+            Clear
+          </button>
+        )}
+      </div>
     </div>
   );
 }

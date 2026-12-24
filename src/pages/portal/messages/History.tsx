@@ -161,7 +161,7 @@ function BatchSheet({ id, onClose }: { id: number | null; onClose: () => void })
               {rows.map((r) => (
                 <li key={r.id} className="flex items-start justify-between gap-3 px-3 py-2.5 text-sm">
                   <span className="min-w-0">
-                    <span className="block truncate font-semibold">{r.name || "Unnamed"}</span>
+                    <span className="block truncate font-semibold">{r.name || (r.kind === "other" ? "Typed in" : "Unnamed")}</span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {r.address}
                       {r.error && <span className="text-status-critical"> · {r.error}</span>}
