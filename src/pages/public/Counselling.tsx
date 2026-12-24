@@ -107,11 +107,8 @@ export default function Counselling() {
     >
       {done ? (
         <SuccessCard title="We've got you." reference={done.reference}>
-          <p>
-            Thank you, {done.first_name}. A counsellor will reach out on <strong className="text-fg">{done.phone_number}</strong> within 48 hours
-            {done.preferred_mode === "In person at YMR" ? " to set a time at the Counselling Tent, Old Auditorium." : "."}
-          </p>
-          <p className="text-sm">Keep your reference — quote it if you call or walk in during the retreat.</p>
+          <p>Thank you, {done.first_name}. We will be in touch.</p>
+          <p className="text-sm">You can also come to the counselling stand at the Old Auditorium during counselling hours. Mention your reference when you do.</p>
         </SuccessCard>
       ) : (
         <form onSubmit={submit} noValidate>

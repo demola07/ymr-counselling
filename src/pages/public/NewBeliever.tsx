@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Church, MessageCircle } from "lucide-react";
+import { BookOpen, Church, Flame, MessageCircle, Sunrise } from "lucide-react";
 import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
 import { COUNTRY_ALIASES } from "@/config/countries";
 import { DENOMINATION_ALIASES } from "@/config/churches";
@@ -96,12 +96,14 @@ export default function NewBeliever() {
     >
       {done ? (
         <SuccessCard title={`Welcome to the family, ${done}!`}>
-          <p>This is the best decision you will ever make. A follow-up counsellor will reach out within a few days. Until then, here are three first steps:</p>
+          <p>This is the best decision you will ever make. We will reach out to you. Here are your next steps:</p>
           <ul className="grid gap-3 pt-2 text-left">
             {[
-              { icon: BookOpen, t: "Read the Gospel of John", d: "One chapter a day. Start tonight." },
+              { icon: BookOpen, t: "Read your Bible daily", d: "Start with the Gospel of John, one chapter a day." },
+              { icon: Sunrise, t: "Get a daily devotional", d: "For example, Open Heavens daily devotional by Daddy G.O." },
               { icon: MessageCircle, t: "Talk to God daily", d: "Prayer is simply talking with your Father." },
-              { icon: Church, t: "Find a church family", d: "We'll help you find one close to home." },
+              { icon: Church, t: "Find a church family", d: "Join a Bible-believing church near you and keep fellowshipping." },
+              { icon: Flame, t: "Don't let the fire stop burning", d: "Keep praying, keep reading, keep showing up." },
             ].map((s) => (
               <li key={s.t} className="flex gap-3 rounded-2xl border border-fg/10 bg-fg/[0.03] p-4">
                 <s.icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
