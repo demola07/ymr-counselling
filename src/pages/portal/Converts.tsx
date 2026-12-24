@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Download, KanbanSquare, List, Plus, Trash2, UserCheck } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Download, KanbanSquare, List, Plus, Send, Trash2, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { DataTable, FilterSelect, type Column } from "@/components/portal/DataTable";
@@ -23,6 +23,7 @@ const STATUSES = Object.keys(FOLLOW_UP_META) as FollowUpStatus[];
 
 export default function Converts() {
   const { user, can } = useAuth();
+  const navigate = useNavigate();
   const { year } = useEdition();
   const { data = [], isLoading } = useConverts();
   const staff = useStaff();
@@ -177,6 +178,11 @@ export default function Converts() {
           }
           bulkBar={
             <>
+              {can("notifications:send") && (
+                <Button size="sm" variant="outline" onClick={() => navigate("/portal/notifications?tab=compose", { state: { people: rows.filter((r) => selected.has(r.id)).map((r) => ({ id: r.id, kind: "convert" as const, name: r.name || "Unnamed" })) } })}>
+                  <Send className="mr-1.5 h-3.5 w-3.5" /> Message
+                </Button>
+              )}
               {can("converts:write") && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

@@ -11,6 +11,7 @@ import { createRng, uid } from "@/lib/rng";
 import type { ActivityEvent, Audience, Channel, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, NotificationRecipient, Role, StaffMember, TimelineEntry, AppSettings, CaptureStats } from "@/types";
 import { summarise, summariseNotifications } from "./analytics";
 import { db } from "./mock/db";
+import { mockMessages } from "./mock/messages";
 
 /**
  * "http" talks to the real API; "mock" runs the in-browser demo.
@@ -486,6 +487,9 @@ const mockApi = {
       return clone(next);
     },
   },
+
+  /** Email and SMS to converts, counsellees and the team (demo: nothing is sent). */
+  messages: mockMessages,
 
   settings: {
     /** Mock of GET /api/settings */

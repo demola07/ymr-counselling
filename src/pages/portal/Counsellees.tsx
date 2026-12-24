@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Download, Sparkles, UserCheck, Wand2 } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Download, Send, Sparkles, UserCheck, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { DataTable, FilterSelect, type Column } from "@/components/portal/DataTable";
@@ -22,6 +22,7 @@ const STATUSES = Object.keys(COUNSELLEE_META) as CounselleeStatus[];
 
 export default function Counsellees() {
   const { user, can } = useAuth();
+  const navigate = useNavigate();
   const { year } = useEdition();
   const { data = [], isLoading } = useCounsellees();
   const staff = useStaff();
@@ -195,28 +196,35 @@ export default function Counsellees() {
           </>
         }
         bulkBar={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="outline">
-                <UserCheck className="mr-1.5 h-3.5 w-3.5" /> Assign
+          <>
+            {can("notifications:send") && (
+              <Button size="sm" variant="outline" onClick={() => navigate("/portal/notifications?tab=compose", { state: { people: rows.filter((r) => selected.has(r.id)).map((r) => ({ id: r.id, kind: "counsellee" as const, name: r.name || "Unnamed" })) } })}>
+                <Send className="mr-1.5 h-3.5 w-3.5" /> Message
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="max-h-72 overflow-y-auto">
-              {team.map((s) => (
-                <DropdownMenuItem
-                  key={s.id}
-                  onSelect={async () => {
-                    await api.counsellees.update([...selected], { assigned_to: s.id, status: "assigned" }, user!.name);
-                    await invalidate();
-                    toast.success(`Assigned ${fmtNum(selected.size)} to ${s.name}`);
-                    setSelected(new Set());
-                  }}
-                >
-                  {s.name} <span className="ml-auto pl-3 text-xs text-muted-foreground">{s.specialties[0]}</span>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" variant="outline">
+                  <UserCheck className="mr-1.5 h-3.5 w-3.5" /> Assign
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="max-h-72 overflow-y-auto">
+                {team.map((s) => (
+                  <DropdownMenuItem
+                    key={s.id}
+                    onSelect={async () => {
+                      await api.counsellees.update([...selected], { assigned_to: s.id, status: "assigned" }, user!.name);
+                      await invalidate();
+                      toast.success(`Assigned ${fmtNum(selected.size)} to ${s.name}`);
+                      setSelected(new Set());
+                    }}
+                  >
+                    {s.name} <span className="ml-auto pl-3 text-xs text-muted-foreground">{s.specialties[0]}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       />
       <PersonSheet person={open} onClose={() => setOpen(null)} />

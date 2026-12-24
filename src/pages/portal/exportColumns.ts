@@ -1,5 +1,5 @@
 import type { ExportColumn } from "@/lib/export";
-import type { Convert, Counsellee, NotificationBatch, StaffMember } from "@/types";
+import type { Convert, Counsellee, MsgBatch, StaffMember } from "@/types";
 
 const person = <T extends Convert | Counsellee>(): ExportColumn<T>[] => [
   { key: "name", label: "Name", value: (r) => r.name },
@@ -60,17 +60,17 @@ export const STAFF_EXPORT_COLUMNS: ExportColumn<StaffMember>[] = [
   { key: "will_attend", label: "Attending in person", value: (r) => (r.will_attend ? "Yes" : "No") },
 ];
 
-export const BATCH_EXPORT_COLUMNS: ExportColumn<NotificationBatch>[] = [
-  { key: "id", label: "Batch", value: (r) => r.id },
-  { key: "created_at", label: "Created", value: (r) => r.created_at },
+export const BATCH_EXPORT_COLUMNS: ExportColumn<MsgBatch>[] = [
+  { key: "id", label: "Message", value: (r) => r.id },
+  { key: "created_at", label: "Sent", value: (r) => r.created_at },
   { key: "edition", label: "YMR edition", value: (r) => r.edition },
-  { key: "channel", label: "Channel", value: (r) => r.channel },
-  { key: "provider", label: "Provider", value: (r) => r.provider },
-  { key: "audience_label", label: "Audience", value: (r) => r.audience_label },
+  { key: "channel", label: "Channel", value: (r) => (r.channel === "sms" ? "SMS" : "Email") },
+  { key: "subject", label: "Subject", value: (r) => r.subject ?? "" },
+  { key: "message", label: "Message text", value: (r) => r.message },
+  { key: "audience_label", label: "Sent to", value: (r) => r.audience_label },
   { key: "status", label: "Status", value: (r) => r.status },
   { key: "total", label: "Recipients", value: (r) => r.total },
-  { key: "delivered", label: "Delivered", value: (r) => r.delivered },
+  { key: "sent", label: "Sent OK", value: (r) => r.sent },
   { key: "failed", label: "Failed", value: (r) => r.failed },
-  { key: "cost_ngn", label: "Cost (NGN)", value: (r) => r.cost_ngn },
   { key: "created_by", label: "Sent by", value: (r) => r.created_by },
-];
+]

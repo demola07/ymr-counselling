@@ -209,3 +209,86 @@ export interface AppSettings {
   capture_model: string;
   capture_models: CaptureModel[];
 }
+
+/* ---------------- Messages (email / SMS from the portal) ---------------- */
+export type MsgChannel = "sms" | "email";
+export type MsgGroupKind = "converts" | "counsellees" | "team";
+export type MsgPersonKind = "convert" | "counsellee" | "staff";
+export type MsgValue = string | number | boolean;
+
+export interface MsgGroup {
+  kind: MsgGroupKind;
+  /** field key → accepted values (any of them); every field must match */
+  filters: Record<string, MsgValue[]>;
+}
+/** Someone picked by name; id is the portal id (cvt_12, csl_3, stf_5). */
+export interface MsgPicked {
+  id: string;
+  kind: MsgPersonKind;
+  name: string;
+}
+export interface MsgAudience {
+  edition: number;
+  groups: MsgGroup[];
+  people: MsgPicked[];
+}
+export interface MsgFieldOption {
+  key: string;
+  label: string;
+  values: { value: MsgValue; label: string; count: number }[];
+}
+export interface MsgOptions {
+  edition: number;
+  groups: Record<MsgGroupKind, { label: string; count: number; fields: MsgFieldOption[] }>;
+  channels: Record<MsgChannel, { ready: boolean; reason: string | null }>;
+  balance: { balance: number; currency: string } | null;
+  contact: { phones: string; email: string };
+}
+export interface MsgPreview {
+  people: number;
+  recipients: number;
+  no_address: number;
+  duplicates: number;
+  opted_out: number;
+  by_kind: Partial<Record<MsgPersonKind, number>>;
+  label: string;
+  sample: { kind: MsgPersonKind; name: string }[];
+  too_many: boolean;
+}
+export interface MsgContent {
+  channel: MsgChannel;
+  subject?: string;
+  heading?: string;
+  message: string;
+}
+export type MsgStatus = "sending" | "sent" | "partial" | "failed";
+export interface MsgBatch {
+  id: number;
+  edition: number;
+  channel: MsgChannel;
+  subject: string | null;
+  heading: string | null;
+  message: string;
+  audience_label: string;
+  status: MsgStatus;
+  total: number;
+  sent: number;
+  failed: number;
+  pending: number;
+  created_by: string;
+  created_at: string;
+  finished_at: string | null;
+}
+export interface MsgRecipient {
+  id: number;
+  kind: MsgPersonKind;
+  person_id: number;
+  name: string | null;
+  address: string;
+  status: "pending" | "sent" | "failed";
+  error: string | null;
+  sent_at: string | null;
+}
+export interface MsgBatchDetail extends MsgBatch {
+  recipients: MsgRecipient[];
+}

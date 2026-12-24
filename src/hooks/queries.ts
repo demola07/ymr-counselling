@@ -15,6 +15,9 @@ export const qk = {
   exports: ["exports"] as const,
   settings: ["settings"] as const,
   captureStats: (y: number) => ["capture-stats", y] as const,
+  msgOptions: (y: number) => ["msg-options", y] as const,
+  msgBatches: (y: number) => ["msg-batches", y] as const,
+  msgBatch: (id: number) => ["msg-batch", id] as const,
 };
 
 export const useConverts = () => {
@@ -59,3 +62,24 @@ export function useWrite<TArgs, TResult>(fn: (args: TArgs) => Promise<TResult>) 
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: fn, onSuccess: () => invalidate() });
 }
+
+export const useMsgOptions = (enabled = true) => {
+  const { year } = useEdition();
+  return useQuery({ queryKey: qk.msgOptions(year), queryFn: () => api.messages.options(year), enabled, staleTime: 30_000 });
+};
+/** Sent messages; refreshes every few seconds while one is still going out. */
+export const useMsgBatches = () => {
+  const { year } = useEdition();
+  return useQuery({
+    queryKey: qk.msgBatches(year),
+    queryFn: () => api.messages.list(year),
+    refetchInterval: (q) => (q.state.data?.some((b) => b.status === "sending") ? 3000 : false),
+  });
+};
+export const useMsgBatch = (id: number | null) =>
+  useQuery({
+    queryKey: qk.msgBatch(id ?? 0),
+    queryFn: () => api.messages.get(id!),
+    enabled: id !== null,
+    refetchInterval: (q) => (q.state.data?.status === "sending" ? 3000 : false),
+  });

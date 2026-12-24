@@ -1,7 +1,5 @@
-import { API_MODE } from "@/data/api";
-
-/** Portal features that only exist in the demo until their API part ships. */
+/** Portal features that can be switched off while their API part isn't ready. */
 export const FEATURES = {
-  /** Sending and history move to Brevo in a later step. */
-  notifications: API_MODE === "mock",
+  /** Email and SMS from the portal (Termii), super admins only. */
+  notifications: true,
 };

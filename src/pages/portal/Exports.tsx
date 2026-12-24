@@ -13,7 +13,7 @@ import { useStaff } from "@/hooks/queries";
 import { exportRows, type ExportColumn, type ExportFormat } from "@/lib/export";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Convert, Counsellee, NotificationBatch, StaffMember } from "@/types";
+import type { Convert, Counsellee, StaffMember } from "@/types";
 import { BATCH_EXPORT_COLUMNS, CONVERT_EXPORT_COLUMNS, COUNSELLEE_EXPORT_COLUMNS, STAFF_EXPORT_COLUMNS } from "./exportColumns";
 
 type Dataset = "converts" | "counsellees" | "counsellors" | "notifications";
@@ -22,7 +22,7 @@ const DATASETS: { id: Dataset; label: string; body: string }[] = [
   { id: "converts", label: "Converts", body: "Contact details, follow-up status, counsellor" },
   { id: "counsellees", label: "Counsellees", body: "Requests, AI topics & urgency, sessions" },
   { id: "counsellors", label: "Counselling team", body: "Team members, roles and specialties" },
-  { id: "notifications", label: "Notification history", body: "Every campaign with delivery results and cost" },
+  { id: "notifications", label: "Notification history", body: "Every email and SMS sent from the portal, with how many got it" },
 ];
 
 export default function Exports() {
@@ -54,7 +54,7 @@ export default function Exports() {
       if (dataset === "converts") rows = (await Promise.all(years.map((y) => api.converts.list(y)))).flat() as Convert[];
       else if (dataset === "counsellees") rows = (await Promise.all(years.map((y) => api.counsellees.list(y)))).flat() as Counsellee[];
       else if (dataset === "counsellors") rows = ((await api.staff.list()) as StaffMember[]).filter((s) => s.editions.some((e) => years.includes(e)));
-      else rows = ((await api.notifications.batches()) as NotificationBatch[]).filter((b) => years.includes(b.edition));
+      else rows = (await Promise.all(years.map((y) => api.messages.list(y)))).flat();
       const name = await exportRows(rows, all.filter((c) => chosen.has(c.key)), format, `ymr-${dataset}-${years.sort().join("-")}`);
       await api.exports.log({ by: user!.name, dataset: dataset, editions: years, format, rows: rows.length });
       await history.refetch();

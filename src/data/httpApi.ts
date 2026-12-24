@@ -5,7 +5,7 @@
  * Ids: the API uses numbers; the portal uses prefixed strings so a record's
  * kind is always clear (cvt_12, csl_7, stf_3). This file converts both ways.
  */
-import type { ActivityEvent, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, Role, StaffMember, TimelineEntry, AppSettings, CaptureStats } from "@/types";
+import type { ActivityEvent, Convert, Counsellee, ExportRecord, ExtractedForm, MessageTemplate, NotificationBatch, Role, StaffMember, TimelineEntry, AppSettings, CaptureStats, MsgAudience, MsgBatch, MsgBatchDetail, MsgChannel, MsgContent, MsgOptions, MsgPreview } from "@/types";
 import type { EditionSummary } from "./analytics";
 import type { ApiShape, PublicCounsellingResult, Session } from "./api";
 import { ApiError } from "./errors";
@@ -24,6 +24,12 @@ const idIn = (id: string | null | undefined): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 const kindOf = (id: string) => (id.startsWith("csl_") ? "counsellees" : "converts");
+/** Portal ids (cvt_12, stf_5) → the API's numbers; the counsellor filter uses staff ids too. */
+const audienceOut = (a: MsgAudience) => ({
+  edition: a.edition,
+  groups: a.groups.map((g) => ({ kind: g.kind, filters: Object.fromEntries(Object.entries(g.filters).map(([k, vs]) => [k, k === "assigned" ? vs.map((v) => (v === "__none__" ? v : idIn(String(v)) ?? v)) : vs])) })),
+  people: a.people.map((p) => ({ kind: p.kind, id: idIn(p.id) })),
+});
 
 // ---- transport ------------------------------------------------------------------
 function token(): string | null {
@@ -240,6 +246,16 @@ export function createHttpApi(): ApiShape {
       retryFailed: notYet("Notifications"),
       templates: async () => [] as MessageTemplate[],
       saveTemplate: notYet("Message templates"),
+    },
+
+    messages: {
+      options: (edition: number) => request<MsgOptions>("GET", `/messages/options?edition=${edition}`),
+      preview: (channel: MsgChannel, audience: MsgAudience) => request<MsgPreview>("POST", "/messages/preview", { channel, audience: audienceOut(audience) }),
+      test: (content: MsgContent) => request<{ status: string; to: string }>("POST", "/messages/test", content),
+      send: (content: MsgContent, audience: MsgAudience) => request<MsgBatch>("POST", "/messages", { ...content, audience: audienceOut(audience) }),
+      list: (edition: number) => request<MsgBatch[]>("GET", `/messages?edition=${edition}`),
+      get: (id: number) => request<MsgBatchDetail>("GET", `/messages/${id}`),
+      retry: (id: number) => request<MsgBatch>("POST", `/messages/${id}/retry`),
     },
 
     settings: {

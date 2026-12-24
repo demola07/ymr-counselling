@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CalendarClock, Mail, MapPin, MessageCircle, MessageSquareText, Phone, Send, StickyNote, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
@@ -33,6 +34,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 export function PersonSheet({ person, onClose }: { person: Convert | Counsellee | null; onClose: () => void }) {
   const { user, can } = useAuth();
+  const navigate = useNavigate();
   const staff = useStaff();
   const invalidate = useInvalidate();
   const [noteText, setNoteText] = useState("");
@@ -107,6 +109,11 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                     <a href={`mailto:${p.email}`}>
                       <Mail className="mr-1.5 h-3.5 w-3.5" /> Email
                     </a>
+                  </Button>
+                )}
+                {can("notifications:send") && (p.phone_number || p.email) && (
+                  <Button size="sm" onClick={() => navigate("/portal/notifications?tab=compose", { state: { people: [{ id: p.id, kind: p.kind, name: p.name || "Unnamed" }] } })}>
+                    <Send className="mr-1.5 h-3.5 w-3.5" /> Send a message
                   </Button>
                 )}
               </div>
