@@ -115,34 +115,121 @@ export function Doors() {
 }
 
 /* ---------------- scripture ---------------- */
+/** Verses on counsel, in turn. Each one writes itself in word by word, then gives way to the next. */
+const VERSES = [
+  { text: "Where no counsel is, the people fall: but in the multitude of counsellors there is safety.", ref: "Proverbs 11:14" },
+  { text: "Counsel in the heart of man is like deep water; but a man of understanding will draw it out.", ref: "Proverbs 20:5" },
+  { text: "I will instruct thee and teach thee in the way which thou shalt go: I will guide thee with mine eye.", ref: "Psalm 32:8" },
+  { text: "Without counsel purposes are disappointed: but in the multitude of counsellors they are established.", ref: "Proverbs 15:22" },
+  { text: "Come unto me, all ye that labour and are heavy laden, and I will give you rest.", ref: "Matthew 11:28" },
+  { text: "Hear counsel, and receive instruction, that thou mayest be wise in thy latter end.", ref: "Proverbs 19:20" },
+  { text: "Bear ye one another's burdens, and so fulfil the law of Christ.", ref: "Galatians 6:2" },
+  { text: "His name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", ref: "Isaiah 9:6" },
+];
+const HOLD_MS = 9000;
+
 export function Scripture() {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 45%"] });
-  const words = "Every place that the sole of your foot shall tread upon, that have I given unto you.".split(" ");
+  const reduce = !!useReducedMotion();
+  const inView = useInView(ref, { amount: 0.4 });
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false); // the pause button
+  const [hover, setHover] = useState(false); // mouse or keyboard focus inside
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  useEffect(() => {
+    const on = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  const running = inView && !paused && !hover && !hidden;
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setTimeout(() => setI((n) => (n + 1) % VERSES.length), HOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [running, i]);
+
   return (
-    <section className="relative overflow-hidden bg-canvas-2 py-28 sm:py-40">
+    <section className="relative overflow-hidden bg-canvas-2 py-28 sm:py-40" aria-label="Scripture on counsel">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(246,139,30,.12),transparent_60%)]" />
-      <div ref={ref} className="container relative max-w-5xl text-center">
-        <p className="eyebrow mb-8 text-ember-text">The mandate · Joshua 1:3</p>
-        <p className="font-display text-3xl font-semibold leading-[1.25] sm:text-5xl lg:text-6xl">
-          {words.map((w, i) => (
-            <Word key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} reduce={!!reduce}>
-              {w}
-            </Word>
+      <div
+        ref={ref}
+        className="container relative max-w-5xl text-center"
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        onFocus={() => setHover(true)}
+        onBlur={() => setHover(false)}
+      >
+        {/* Every verse sits in the same grid cell, so the section keeps the height of the longest and never jumps */}
+        <div className="grid">
+          {VERSES.map((v, n) => (
+            <Verse key={v.ref} verse={v} active={n === i && (inView || reduce)} shown={n === i} reduce={reduce} />
           ))}
-        </p>
+        </div>
+
+        <div className="mt-10 flex items-center justify-center gap-3">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Choose a verse">
+            {VERSES.map((v, n) => (
+              <button
+                key={v.ref}
+                type="button"
+                role="tab"
+                aria-selected={n === i}
+                aria-label={v.ref}
+                onClick={() => setI(n)}
+                className={`relative h-1.5 overflow-hidden rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${n === i ? "w-10 bg-fg/20" : "w-1.5 bg-fg/25 hover:bg-fg/50"}`}
+              >
+                {n === i && (
+                  <motion.span
+                    key={`${i}-${running}`}
+                    className="absolute inset-y-0 left-0 bg-brand"
+                    initial={{ width: running && !reduce ? "0%" : "100%" }}
+                    animate={{ width: "100%" }}
+                    transition={{ duration: running && !reduce ? HOLD_MS / 1000 : 0, ease: "linear" }}
+                  />
+                )}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Play verses" : "Pause verses"}
+            className="grid h-8 w-8 place-items-center rounded-full text-fg/60 transition hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+          </button>
+        </div>
       </div>
     </section>
   );
 }
 
-function Word({ children, progress, range, reduce }: { children: string; progress: ReturnType<typeof useScroll>["scrollYProgress"]; range: [number, number]; reduce: boolean }) {
-  const opacity = useTransform(progress, range, [0.15, 1]);
+function Verse({ verse, active, shown, reduce }: { verse: { text: string; ref: string }; active: boolean; shown: boolean; reduce: boolean }) {
+  const words = verse.text.split(" ");
   return (
-    <motion.span style={{ opacity: reduce ? 1 : opacity }} className="mr-[0.25em] inline-block text-fg">
-      {children}
-    </motion.span>
+    <motion.figure
+      aria-hidden={!shown}
+      className={`[grid-area:1/1] ${shown ? "" : "pointer-events-none"}`}
+      initial={false}
+      animate={{ opacity: shown ? 1 : 0, y: shown || reduce ? 0 : -12 }}
+      transition={{ duration: reduce ? 0 : 0.6, ease: "easeOut" }}
+    >
+      <blockquote className="font-display text-3xl font-semibold leading-[1.25] sm:text-5xl lg:text-6xl">
+        <motion.p initial={false} animate={active ? "in" : "out"} variants={{ in: { transition: { staggerChildren: reduce ? 0 : 0.07 } }, out: {} }}>
+          {words.map((w, n) => (
+            <motion.span
+              key={n}
+              className="mr-[0.25em] inline-block text-fg"
+              variants={{ in: { opacity: 1, y: 0, filter: "blur(0px)" }, out: reduce ? { opacity: 1 } : { opacity: 0.12, y: 8, filter: "blur(4px)" } }}
+              transition={{ duration: reduce ? 0 : 0.5, ease: "easeOut" }}
+            >
+              {w}
+            </motion.span>
+          ))}
+        </motion.p>
+      </blockquote>
+      <figcaption className="eyebrow mt-8 text-ember-text">{verse.ref}</figcaption>
+    </motion.figure>
   );
 }
 
