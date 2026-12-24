@@ -44,7 +44,7 @@ export default function JoinTeam() {
     ],
   );
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<null | "pending" | "returning">(null);
   const [error, setError] = useState<string | null>(null);
   const v = f.values;
 
@@ -55,7 +55,7 @@ export default function JoinTeam() {
     setBusy(true);
     setError(null);
     try {
-      await api.auth.signup({
+      const result = await api.auth.signup({
         name: v.name.trim(),
         email: v.email.trim(),
         password: v.password,
@@ -68,7 +68,7 @@ export default function JoinTeam() {
         specialties: v.specialties,
         will_attend: v.will_attend,
       });
-      setDone(true);
+      setDone(result.status);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -88,7 +88,17 @@ export default function JoinTeam() {
       verse="Bear ye one another's burdens, and so fulfil the law of Christ."
       verseRef="Galatians 6:2"
     >
-      {done ? (
+      {done === "returning" ? (
+        <SuccessCard title="Welcome back!">
+          <p>We already had you on the counselling team, so we've updated your details and added you to the <strong className="text-fg">YMR 2026</strong> team.</p>
+          <p>
+            Sign in to the staff portal with your <strong className="text-fg">existing password</strong>. Never set one, or forgotten it? Use{" "}
+            <Link to="/forgot-password" className="font-semibold text-brand hover:underline">Forgot password</Link> and we'll email you a link.
+          </p>
+          <p className="text-sm">Counsellors' briefing: December 25, 4pm, Counselling Tent.</p>
+          <Link to="/login" className="btn-ember mt-2 inline-flex !py-3">Sign in</Link>
+        </SuccessCard>
+      ) : done ? (
         <SuccessCard title="Application received">
           <p>Thank you for offering to serve. Your account is now <strong className="text-fg">awaiting approval</strong> from a super admin.</p>
           <p>Once you're approved you'll get an email, and you can sign in to the staff portal with the email and password you just chose.</p>

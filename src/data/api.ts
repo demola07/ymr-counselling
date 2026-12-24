@@ -44,6 +44,12 @@ import { ApiError } from "./errors";
 import { createHttpApi } from "./httpApi";
 
 /** One sign-up form for the counselling team: profile, experience and a password. */
+/** What the join form gets back: a new/pending application, or a returning counsellor whose details were updated. */
+export interface SignupResult {
+  status: "pending" | "returning";
+  first_name: string;
+}
+
 export interface SignupInput {
   name: string;
   email: string;
@@ -117,10 +123,27 @@ const mockApi = {
       const u = db.staff.find((s) => s.id === userId);
       return u ? clone(u) : null;
     },
-    async signup(input: SignupInput) {
+    async signup(input: SignupInput): Promise<SignupResult> {
       await wait(500, 900);
-      if (db.staff.some((s) => s.email.toLowerCase() === input.email.toLowerCase()))
-        throw new ApiError("An account with this email already exists.", 409);
+      const first_name = input.name.trim().split(/\s+/)[0];
+      const existing = db.staff.find((s) => s.email.toLowerCase() === input.email.toLowerCase());
+      if (existing) {
+        // Same rules as the live API: update the one account, never duplicate it or change its access
+        Object.assign(existing, {
+          name: input.name.trim(),
+          phone_number: input.phone_number,
+          gender: input.gender,
+          state: input.state,
+          denomination: input.denomination ?? existing.denomination,
+          years_of_experience: input.years_of_experience ?? existing.years_of_experience,
+          has_certification: input.has_certification ?? existing.has_certification,
+          specialties: input.specialties ?? existing.specialties,
+          will_attend: input.will_attend ?? existing.will_attend,
+        });
+        if (existing.status === "active" && !existing.editions.includes(CURRENT_YEAR)) existing.editions = [...existing.editions, CURRENT_YEAR];
+        db.persist();
+        return { status: existing.status === "active" ? "returning" : "pending", first_name };
+      }
       const member: StaffMember = {
         id: uid("stf_"),
         name: input.name,
@@ -146,7 +169,7 @@ const mockApi = {
       db.staff.unshift(member);
       db.persist();
       audit(member.name, "requested portal access", member.email, "access");
-      return clone(member);
+      return { status: "pending", first_name };
     },
     async changePassword(userId: string, current: string, next: string) {
       await wait();

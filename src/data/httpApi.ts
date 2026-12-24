@@ -121,7 +121,8 @@ export function createHttpApi(): ApiShape {
         }
       },
       async signup(input) {
-        return mapStaff(await request<ApiStaff>("POST", "/auth/signup", input));
+        const r = await request<{ status?: "pending" | "returning"; first_name?: string }>("POST", "/auth/signup", input);
+        return { status: r.status === "returning" ? "returning" : "pending", first_name: r.first_name ?? input.name.trim().split(/\s+/)[0] };
       },
       async changePassword(_userId, current, next) {
         const r = await request<{ access_token: string; expires_at: string; user: ApiStaff }>("POST", "/auth/change-password", { current_password: current, new_password: next });
