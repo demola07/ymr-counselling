@@ -21,18 +21,28 @@ const INK = "#1a1410";
 
 /* ---------- print primitives (mm / pt so print is exact) ---------- */
 
-const label = "text-[6.3pt] font-bold uppercase tracking-[0.07em] text-[#1a1410]";
+const label = "text-[6.6pt] font-bold uppercase tracking-[0.08em] text-[#1a1410]";
+const hintCls = "text-[5.8pt] font-normal normal-case tracking-normal text-[#857a70]";
 
-function Comb({ n, title, hint }: { n: number; title: string; hint?: string }) {
+/** One letter per box. `groups` splits the row with small gaps (phone: 4-3-4). */
+function Comb({ n, title, hint, groups, aside }: { n: number; title: string; hint?: string; groups?: number[]; aside?: ReactNode }) {
   return (
     <div>
-      <p className={cn(label, "mb-[0.6mm] flex items-baseline justify-between")}>
-        {title}
-        {hint && <span className="text-[5.5pt] font-normal normal-case tracking-normal text-[#7a7169]">{hint}</span>}
-      </p>
-      <div className="flex">
-        {Array.from({ length: n }).map((_, i) => (
-          <span key={i} className="h-[6.4mm] flex-1 border-y-[0.25mm] border-l-[0.25mm] border-[#2b241f] last:border-r-[0.25mm]" />
+      <div className="mb-[0.9mm] flex items-end gap-[2mm]">
+        <span className={label}>{title}</span>
+        {hint && <span className={hintCls}>{hint}</span>}
+        {aside && <span className="ml-auto">{aside}</span>}
+      </div>
+      <div className="flex items-center gap-[2mm]">
+        {(groups ?? [n]).map((g, gi) => (
+          <div key={gi} className="flex">
+            {Array.from({ length: g }).map((_, i) => (
+              <span
+                key={i}
+                className="h-[8.6mm] w-[6.9mm] border-y-[0.3mm] border-l-[0.2mm] border-[#2b241f] bg-white first:rounded-l-[0.8mm] first:border-l-[0.3mm] last:rounded-r-[0.8mm] last:border-r-[0.3mm]"
+              />
+            ))}
+          </div>
         ))}
       </div>
     </div>
@@ -41,10 +51,10 @@ function Comb({ n, title, hint }: { n: number; title: string; hint?: string }) {
 
 function Line({ title, className, hint }: { title: string; className?: string; hint?: string }) {
   return (
-    <div className={cn("flex min-w-0 items-end gap-[1.2mm]", className)}>
-      <span className={cn(label, "shrink-0 pb-[0.3mm]")}>{title}</span>
-      <span className="relative h-[6mm] flex-1 border-b-[0.25mm] border-[#2b241f]">
-        {hint && <span className="absolute bottom-[0.4mm] right-0 text-[5pt] text-[#9a9087]">{hint}</span>}
+    <div className={cn("flex min-w-0 items-end gap-[1.6mm]", className)}>
+      <span className={cn(label, "shrink-0 pb-[0.5mm]")}>{title}</span>
+      <span className="relative h-[7mm] flex-1 border-b-[0.3mm] border-[#2b241f]">
+        {hint && <span className="absolute bottom-[0.7mm] right-0 text-[5.6pt] text-[#9a9087]">{hint}</span>}
       </span>
     </div>
   );
@@ -52,21 +62,33 @@ function Line({ title, className, hint }: { title: string; className?: string; h
 
 function Box({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-[0.9mm] whitespace-nowrap text-[6.5pt] text-[#1a1410]">
-      <span className="inline-block h-[3mm] w-[3mm] shrink-0 rounded-[0.4mm] border-[0.28mm] border-[#2b241f]" />
+    <span className="inline-flex items-center gap-[1.2mm] whitespace-nowrap text-[7.2pt] text-[#1a1410]">
+      <span className="inline-block h-[4.2mm] w-[4.2mm] shrink-0 rounded-[0.6mm] border-[0.3mm] border-[#2b241f] bg-white" />
       {children}
     </span>
   );
 }
 
-function Choice({ title, options, className }: { title: string; options: string[]; className?: string }) {
+/** A row of tick boxes. Labels share a width so the options line up row to row. */
+function Choice({ title, options, labelWidth = "w-[10mm]" }: { title: string; options: string[]; labelWidth?: string }) {
   return (
-    <div className={cn("flex flex-wrap items-center gap-x-[2.4mm] gap-y-[0.8mm]", className)}>
-      <span className={label}>{title}</span>
-      {options.map((o) => (
-        <Box key={o}>{o}</Box>
-      ))}
+    <div className="flex items-center gap-x-[2.2mm]">
+      <span className={cn(label, "shrink-0 whitespace-nowrap", labelWidth)}>{title}</span>
+      <div className="flex flex-wrap items-center gap-x-[2mm] gap-y-[1mm]">
+        {options.map((o) => (
+          <Box key={o}>{o}</Box>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function Section({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-[1.6mm] text-[6pt] font-bold uppercase tracking-[0.2em] text-[#b65a00]">
+      <span className="flex h-[3.8mm] w-[3.8mm] items-center justify-center rounded-full bg-[#f68b1e] text-[5.8pt] tracking-normal text-white">{n}</span>
+      {children}
+    </p>
   );
 }
 
@@ -87,78 +109,66 @@ function Markers() {
 
 function CardFront({ qr }: { qr: string }) {
   return (
-    <article className="card relative flex h-[99mm] w-[210mm] flex-col overflow-hidden bg-white px-[8mm] pb-[5mm] pt-[5mm] font-sans [&>*]:shrink-0" style={{ color: INK }}>
+    <article className="card relative flex h-[99mm] w-[210mm] flex-col overflow-hidden bg-white px-[8mm] pb-[6mm] pt-[5mm] font-sans" style={{ color: INK }}>
       <Markers />
 
       {/* header */}
-      <header className="flex items-center gap-[3mm]">
-        <img src="/brand/ymr-at-10-logo-light.webp" alt="YMR 10 years" className="h-[10.5mm] w-auto" />
+      <header className="flex shrink-0 items-center gap-[3mm]">
+        <img src="/brand/ymr-at-10-logo-light.webp" alt="YMR 10 years" className="h-[11mm] w-auto" />
         <div className="min-w-0 flex-1">
           <p className="text-[5.8pt] font-bold uppercase tracking-[0.24em] text-[#b65a00]">YMR 2026 · City Takers · Counselling & Follow-up</p>
-          <h1 className="font-display text-[14pt] font-black leading-none tracking-[0.02em]">New Believer Card</h1>
-          <p className="mt-[0.6mm] text-[6.3pt] text-[#4a423b]">Welcome to God's family! Please write clearly in CAPITAL LETTERS — one letter per box.</p>
+          <h1 className="font-display text-[15pt] font-black leading-none tracking-[0.02em]">New Believer Card</h1>
+          <p className="mt-[0.8mm] text-[6.6pt] text-[#4a423b]">Welcome to God's family! Please write in CAPITAL LETTERS, one letter per box.</p>
         </div>
-        <div className="flex items-center gap-[1.4mm] rounded-[0.8mm] border-[0.3mm] border-[#2b241f] px-[1.4mm] py-[0.6mm]">
-          <span className="text-[6pt] font-bold uppercase tracking-[0.12em]">No.</span>
+        <div className="flex items-center gap-[1.4mm] rounded-[0.8mm] border-[0.3mm] border-[#2b241f] px-[1.6mm] py-[0.8mm]">
+          <span className="text-[6pt] font-bold uppercase tracking-[0.12em]">Card No.</span>
           <span className="h-[4mm] w-[14mm] border-b-[0.25mm] border-dotted border-[#2b241f]" />
         </div>
         {qr && (
           <div className="flex items-center gap-[1.2mm]">
-            <span className="w-[13mm] text-right text-[5pt] leading-tight text-[#6b625a]">Rather use your phone? Scan</span>
+            <span className="w-[13mm] text-right text-[5.2pt] leading-tight text-[#6b625a]">Rather use your phone? Scan</span>
             <img src={qr} alt="QR code to the online new believer form" className="h-[11mm] w-[11mm]" />
           </div>
         )}
       </header>
-      <div className="mt-[1.6mm] h-[0.7mm] w-full bg-gradient-to-r from-[#fbaa1a] via-[#f68b1e] to-[#e26700]" />
+      <div className="mt-[1.8mm] h-[0.7mm] w-full shrink-0 bg-gradient-to-r from-[#fbaa1a] via-[#f68b1e] to-[#e26700]" />
 
-      {/* body: two columns */}
-      <div className="mt-[2.2mm] grid flex-1 grid-cols-[1fr_1fr] gap-x-[6mm]">
-        <div className="flex flex-col justify-between gap-[1.7mm]">
+      {/* body: who you are (left), where to find you (right) */}
+      <div className="mt-[2.6mm] grid min-h-0 flex-1 grid-cols-[104mm_1fr] gap-x-[5mm]">
+        <section className="flex flex-col justify-between pt-[2.2mm]">
+          <Section n={1}>About you</Section>
           <Comb n={15} title="First name" />
           <Comb n={15} title="Surname" />
-          <Comb n={11} title="Phone number" hint="0803 123 4567" />
-          <div className="flex flex-wrap gap-x-[2.6mm] gap-y-[0.8mm]">
-            <Box>On WhatsApp</Box>
+          <Comb n={11} groups={[4, 3, 4]} title="Phone number" hint="e.g. 0803 123 4567" aside={<Box>On WhatsApp</Box>} />
+          <div className="flex flex-col gap-[2mm]">
             <Choice title="Gender" options={["Male", "Female"]} />
+            <Choice title="Status" options={["Single", "Engaged", "Married"]} />
+            <Choice title="Age" options={["Under 18", "18–24", "25–30", "31–35", "36–45", "46+"]} />
           </div>
-          <Choice title="Status" options={["Single", "Engaged", "Married"]} />
-        </div>
+        </section>
 
-        <div className="flex flex-col justify-between gap-[1.7mm]">
-          <Choice title="Age" options={["Under 18", "18–24", "25–30", "31–35", "36–45", "46+"]} />
+        <section className="flex flex-col justify-between rounded-[1.6mm] bg-[#f7f1e8] px-[3.4mm] pb-[2.4mm] pt-[2.2mm]">
+          <Section n={2}>Where to find you</Section>
           <Line title="Email" />
-          <div className="grid grid-cols-[1fr_1fr] gap-x-[3mm]">
+          <div className="grid grid-cols-2 gap-x-[3mm]">
             <Line title="State" />
             <Line title="Country" hint="if not Nigeria" />
           </div>
-          <Line title="Area / nearest bus stop" />
-          <div className="flex items-end gap-[2mm]">
+          <div>
+            <Line title="Home address" />
+            <span className="block h-[7mm] border-b-[0.3mm] border-[#2b241f]" aria-hidden />
+          </div>
+          <Line title="Nearest bus stop" />
+          <div className="flex items-end gap-[2.4mm]">
             <Line title="Church" className="flex-1" />
             <Box>None yet</Box>
           </div>
-          <div className="flex items-end gap-[2mm]">
-            <Box>Student</Box>
-            <Box>Working</Box>
-            <Line title="School / job" className="flex-1" />
+          <div className="pt-[2mm]">
+            <Choice title="I'm" labelWidth="w-auto" options={["A student", "Working", "Neither"]} />
           </div>
-          <div className="flex flex-wrap gap-x-[4mm] gap-y-[0.8mm]">
-            <Choice title="I decided" options={["Here", "Online"]} />
-            <Choice title="Follow me up" options={["Yes", "Not now"]} />
-          </div>
-        </div>
+          <Line title="School / workplace" />
+        </section>
       </div>
-
-      {/* counsellor strip */}
-      <footer className="mt-[2mm] flex items-center gap-[3mm] rounded-[1mm] bg-[#f3ece1] px-[2.4mm] py-[1.2mm]">
-        <span className="text-[5.6pt] font-bold uppercase tracking-[0.18em] text-[#8a5a24]">Counsellor</span>
-        <span className="h-[4mm] flex-1 border-b-[0.25mm] border-[#2b241f]" />
-        <div className="flex items-center gap-[1.8mm]">
-          {["Sat 26", "Sun 27", "Mon 28", "Tue 29", "Wed 30"].map((d) => (
-            <Box key={d}>{d}</Box>
-          ))}
-        </div>
-        <span className="max-w-[46mm] text-[4.8pt] leading-tight text-[#7a7169]">Confidential. Used only by the YMR counselling team to follow you up.</span>
-      </footer>
     </article>
   );
 }

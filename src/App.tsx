@@ -21,7 +21,8 @@ const Login = lazy(() => import("@/pages/public/Login"));
 const ForgotPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.ForgotPassword })));
 const SetupPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.SetupPassword })));
 const NotFound = lazy(() => import("@/pages/public/NotFound"));
-const PrintConvertCard = lazy(() => import("@/pages/public/PrintConvertCard"));
+// Printable card: local development only (used to export the print files), never on the live site
+const PrintConvertCard = import.meta.env.DEV ? lazy(() => import("@/pages/public/PrintConvertCard")) : null;
 const Prelaunch = lazy(() => import("@/pages/public/Prelaunch"));
 
 const Overview = lazy(() => import("@/pages/portal/Overview"));
@@ -60,7 +61,7 @@ export default function App() {
                     <Route path="/signup" element={<Navigate to="/join" replace />} />
                     <Route path="/forgot-password" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <ForgotPassword />} />
                     <Route path="/setup-password" element={IS_PRELAUNCH ? <Prelaunch kind="portal" /> : <SetupPassword />} />
-                    <Route path="/forms/convert" element={<PrintConvertCard />} />
+                    {PrintConvertCard && <Route path="/forms/convert" element={<PrintConvertCard />} />}
                     {/* old links */}
                     <Route path="/new-convert" element={<Navigate to="/new-believer" replace />} />
                     <Route path="/add-counsellee" element={<Navigate to="/counselling" replace />} />

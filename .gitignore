@@ -24,5 +24,6 @@ dist-ssr
 *.sw?
 .vercel
 
-# generated print-ready PDFs (re-create from /forms/convert)
+# print files for the printer, kept locally (re-create from /forms/convert in local dev)
+print-files/
 print/

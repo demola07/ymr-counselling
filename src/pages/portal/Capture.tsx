@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, Printer, RotateCcw, ScanLine, Trash2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, RotateCcw, ScanLine, Trash2, UploadCloud, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { PageHeader, Panel } from "@/components/portal/kit";
@@ -129,11 +128,6 @@ export default function Capture() {
         description="Snap or scan the paper cards from the altar and counselling tent. AI reads the handwriting; you check and approve."
         actions={
           <>
-          <Button variant="outline" size="sm" asChild>
-            <Link to="/forms/convert" target="_blank">
-              <Printer className="mr-1.5 h-4 w-4" /> Print blank cards
-            </Link>
-          </Button>
           <div className="flex rounded-lg border p-0.5" role="radiogroup" aria-label="Form type">
             {(["convert", "counsellee"] as const).map((k) => (
               <button key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={cn("rounded-md px-3 py-1.5 text-xs font-semibold capitalize", kind === k ? "bg-ember text-ink" : "text-muted-foreground")}>
