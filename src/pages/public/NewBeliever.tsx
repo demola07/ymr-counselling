@@ -99,7 +99,7 @@ export default function NewBeliever() {
           <p>This is the best decision you will ever make. We will reach out to you. Here are your next steps:</p>
           <ul className="grid gap-3 pt-2 text-left">
             {[
-              { icon: BookOpen, t: "Read your Bible daily", d: "Start with the Gospel of John, one chapter a day." },
+              { icon: BookOpen, t: "Read your Bible daily", d: "" },
               { icon: Sunrise, t: "Get a daily devotional", d: "For example, Open Heavens daily devotional by Daddy G.O." },
               { icon: MessageCircle, t: "Talk to God daily", d: "Prayer is simply talking with your Father." },
               { icon: Church, t: "Find a church family", d: "Join a Bible-believing church near you and keep fellowshipping." },
@@ -109,7 +109,7 @@ export default function NewBeliever() {
                 <s.icon className="mt-0.5 h-5 w-5 shrink-0 text-brand" />
                 <span>
                   <span className="block font-semibold text-fg">{s.t}</span>
-                  <span className="text-sm">{s.d}</span>
+                  {s.d && <span className="text-sm">{s.d}</span>}
                 </span>
               </li>
             ))}
