@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Reveal } from "@/components/brand/Reveal";
 import { Countdown, useCountdown } from "@/components/brand/Countdown";
+import { Embers } from "@/components/brand/Embers";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { EDITIONS } from "@/config/editions";
 import { MINISTERS, SITE } from "@/config/site";
@@ -127,6 +128,19 @@ const VERSES = [
   { text: "His name shall be called Wonderful, Counsellor, The mighty God, The everlasting Father, The Prince of Peace.", ref: "Isaiah 9:6" },
 ];
 const HOLD_MS = 3000;
+/** Words that catch the light: drawn in the flyer's gold with a slow shimmer. */
+const KEYWORDS = /^(counsel|counsellors?|wonderful|guide|rest|burdens|safety|wise|understanding|instruct|instruction|peace|established)$/i;
+/** Where the glow behind the verse drifts to for each verse (px from centre, and size). */
+const GLOW = [
+  { x: -120, y: -30, s: 1 },
+  { x: 140, y: 20, s: 1.15 },
+  { x: 0, y: -60, s: 0.9 },
+  { x: -160, y: 40, s: 1.1 },
+  { x: 120, y: -40, s: 1.2 },
+  { x: -40, y: 50, s: 0.95 },
+  { x: 160, y: 0, s: 1.05 },
+  { x: 0, y: 0, s: 1.3 },
+];
 
 export function Scripture() {
   const ref = useRef<HTMLDivElement>(null);
@@ -147,10 +161,22 @@ export function Scripture() {
     const t = window.setTimeout(() => setI((n) => (n + 1) % VERSES.length), HOLD_MS);
     return () => window.clearTimeout(t);
   }, [running, i]);
+  const glow = GLOW[i % GLOW.length];
 
   return (
-    <section className="relative overflow-hidden bg-canvas-2 py-28 sm:py-40" aria-label="Scripture on counsel">
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(246,139,30,.12),transparent_60%)]" />
+    <section className="relative isolate overflow-hidden bg-canvas-2 py-28 sm:py-40" aria-label="Scripture on counsel">
+      {/* Light: a warm glow that drifts behind each new verse, a slow breathing halo, and rising embers */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(246,139,30,.10),transparent_60%)]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 -z-0 -ml-[16rem] -mt-[16rem] h-[32rem] w-[32rem] sm:-ml-[22rem] sm:-mt-[22rem] sm:h-[44rem] sm:w-[44rem]">
+        <motion.div
+          className="h-full w-full rounded-full bg-[radial-gradient(circle,rgba(251,170,26,.28),rgba(246,139,30,.08)_45%,transparent_70%)] blur-2xl"
+          animate={reduce ? undefined : { x: glow.x, y: glow.y, scale: glow.s }}
+          transition={{ duration: 2.6, ease: "easeInOut" }}
+        />
+      </div>
+      <div aria-hidden className="scripture-breathe pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-64 max-w-3xl -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse,rgba(255,215,122,.10),transparent_70%)]" />
+      <Embers density={28} className="pointer-events-none absolute inset-0 h-full w-full opacity-70" />
+
       <div
         ref={ref}
         className="container relative max-w-5xl text-center"
@@ -159,14 +185,35 @@ export function Scripture() {
         onFocus={() => setHover(true)}
         onBlur={() => setHover(false)}
       >
-        {/* Every verse sits in the same grid cell, so the section keeps the height of the longest and never jumps */}
-        <div className="grid">
-          {VERSES.map((v, n) => (
-            <Verse key={v.ref} verse={v} active={n === i && (inView || reduce)} shown={n === i} reduce={reduce} />
-          ))}
+        {/* A large gold quotation mark that blooms in with each verse */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-20 flex justify-center sm:-top-28">
+          <AnimatePresence initial={false}>
+            <motion.span
+              key={i}
+              className="text-metal absolute font-display text-[9rem] leading-none sm:text-[13rem]"
+              initial={reduce ? { opacity: 0.14 } : { opacity: 0, scale: 0.5, rotate: -12, y: 20 }}
+              animate={{ opacity: 0.14, scale: 1, rotate: 0, y: 0 }}
+              exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.25, rotate: 6 }}
+              transition={{ duration: reduce ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+            >
+              “
+            </motion.span>
+          </AnimatePresence>
         </div>
 
-        <div className="mt-10 flex items-center justify-center gap-3">
+        <div className="grid">
+          {/* Invisible copies of every verse hold the height of the longest, so the section never jumps */}
+          {VERSES.map((v) => (
+            <div key={v.ref} aria-hidden className="invisible [grid-area:1/1]">
+              <VerseText verse={v} />
+            </div>
+          ))}
+          <AnimatePresence initial={false}>
+            <Verse key={i} verse={VERSES[i]!} play={inView || reduce} reduce={reduce} />
+          </AnimatePresence>
+        </div>
+
+        <div className="relative mt-10 flex items-center justify-center gap-3">
           <div className="flex items-center gap-2" role="tablist" aria-label="Choose a verse">
             {VERSES.map((v, n) => (
               <button
@@ -204,31 +251,69 @@ export function Scripture() {
   );
 }
 
-function Verse({ verse, active, shown, reduce }: { verse: { text: string; ref: string }; active: boolean; shown: boolean; reduce: boolean }) {
-  const words = verse.text.split(" ");
+type VerseT = { text: string; ref: string };
+const verseCls = "font-display text-3xl font-semibold leading-[1.25] sm:text-5xl lg:text-6xl";
+
+/** Static text, used to reserve the section's height. */
+function VerseText({ verse }: { verse: VerseT }) {
   return (
-    <motion.figure
-      aria-hidden={!shown}
-      className={`[grid-area:1/1] ${shown ? "" : "pointer-events-none"}`}
-      initial={false}
-      animate={{ opacity: shown ? 1 : 0, y: shown || reduce ? 0 : -12 }}
-      transition={{ duration: reduce ? 0 : 0.6, ease: "easeOut" }}
-    >
-      <blockquote className="font-display text-3xl font-semibold leading-[1.25] sm:text-5xl lg:text-6xl">
-        <motion.p initial={false} animate={active ? "in" : "out"} variants={{ in: { transition: { staggerChildren: reduce ? 0 : 0.035 } }, out: {} }}>
-          {words.map((w, n) => (
-            <motion.span
-              key={n}
-              className="mr-[0.25em] inline-block text-fg"
-              variants={{ in: { opacity: 1, y: 0, filter: "blur(0px)" }, out: reduce ? { opacity: 1 } : { opacity: 0.12, y: 8, filter: "blur(4px)" } }}
-              transition={{ duration: reduce ? 0 : 0.35, ease: "easeOut" }}
-            >
-              {w}
-            </motion.span>
-          ))}
-        </motion.p>
+    <figure>
+      <blockquote className={verseCls}>{verse.text}</blockquote>
+      <figcaption className="eyebrow mt-8">{verse.ref}</figcaption>
+    </figure>
+  );
+}
+
+/**
+ * One verse. Words rise out of a blur and tip upright one after another; gold keywords shimmer;
+ * the reference arrives between two lines that draw outwards. On the way out the words drift up
+ * and dissolve while the next verse is already rising underneath.
+ */
+function Verse({ verse, play, reduce }: { verse: VerseT; play: boolean; reduce: boolean }) {
+  const words = verse.text.split(" ");
+  const ease = [0.22, 1, 0.36, 1] as const;
+  const box = {
+    hidden: {},
+    in: { transition: { staggerChildren: reduce ? 0 : 0.03, delayChildren: reduce ? 0 : 0.4 } },
+    out: { transition: { staggerChildren: reduce ? 0 : 0.012 } },
+  };
+  const word = reduce
+    ? { hidden: { opacity: 0 }, in: { opacity: 1, transition: { duration: 0 } }, out: { opacity: 0, transition: { duration: 0 } } }
+    : {
+        hidden: { opacity: 0, y: 28, rotateX: -70, filter: "blur(10px)" },
+        in: { opacity: 1, y: 0, rotateX: 0, filter: "blur(0px)", transition: { duration: 0.6, ease } },
+        out: { opacity: 0, y: -22, rotateX: 25, filter: "blur(8px)", transition: { duration: 0.4, ease: "easeIn" } },
+      };
+  const caption = reduce
+    ? word
+    : {
+        hidden: { opacity: 0, y: 10, letterSpacing: "0.6em" },
+        in: { opacity: 1, y: 0, letterSpacing: "0.32em", transition: { duration: 0.7, ease } },
+        out: { opacity: 0, transition: { duration: 0.25 } },
+      };
+  const line = reduce
+    ? word
+    : { hidden: { scaleX: 0, opacity: 0 }, in: { scaleX: 1, opacity: 1, transition: { duration: 0.7, ease } }, out: { scaleX: 0, opacity: 0, transition: { duration: 0.25 } } };
+
+  return (
+    <motion.figure className="relative [grid-area:1/1]" variants={box} initial="hidden" animate={play ? "in" : "hidden"} exit="out">
+      <blockquote className={verseCls} style={{ perspective: 900 }}>
+        {words.map((w, n) => (
+          <motion.span
+            key={n}
+            variants={word}
+            style={{ transformOrigin: "50% 100%" }}
+            className={`mr-[0.25em] inline-block ${KEYWORDS.test(w.replace(/[^A-Za-z]/g, "")) ? "text-metal scripture-shimmer" : "text-fg"}`}
+          >
+            {w}
+          </motion.span>
+        ))}
       </blockquote>
-      <figcaption className="eyebrow mt-8 text-ember-text">{verse.ref}</figcaption>
+      <figcaption className="eyebrow mt-8 flex items-center justify-center gap-4 text-ember-text">
+        <motion.span variants={line} className="h-px w-8 origin-right bg-gradient-to-l from-brand to-transparent sm:w-14" />
+        <motion.span variants={caption}>{verse.ref}</motion.span>
+        <motion.span variants={line} className="h-px w-8 origin-left bg-gradient-to-r from-brand to-transparent sm:w-14" />
+      </figcaption>
     </motion.figure>
   );
 }
