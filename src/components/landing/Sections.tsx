@@ -209,7 +209,7 @@ export function Scripture() {
             </div>
           ))}
           <AnimatePresence initial={false}>
-            <Verse key={i} verse={VERSES[i]!} play={inView || reduce} reduce={reduce} />
+            <Verse key={i} verse={VERSES[i]!} fx={FX[i % FX.length]!} play={inView || reduce} reduce={reduce} />
           </AnimatePresence>
         </div>
 
@@ -264,43 +264,92 @@ function VerseText({ verse }: { verse: VerseT }) {
   );
 }
 
+type Ease = [number, number, number, number];
+const EASE: Ease = [0.22, 1, 0.36, 1];
+type Pose = Record<string, string | number | (string | number)[]>;
+type Fx = {
+  /** Which words go first: in reading order, from the centre outwards, or from both ends inwards */
+  order: "start" | "centre" | "ends";
+  step: number;
+  from: (n: number) => Pose;
+  to?: Pose;
+  move: Record<string, unknown>;
+  away: Pose;
+};
+const settled: Pose = { opacity: 1, x: 0, y: 0, scale: 1, scaleY: 1, rotate: 0, rotateX: 0, filter: "blur(0px)" };
+
+/** One entrance per verse, in VERSES order, each drawn from what the verse says. */
+const FX: Fx[] = [
+  // Proverbs 11:14, safety in many counsellors: words rise and stand upright, one after another
+  { order: "start", step: 0.03, from: () => ({ opacity: 0, y: 28, rotateX: -70, filter: "blur(10px)" }), move: { duration: 0.6, ease: EASE }, away: { opacity: 0, y: -22, rotateX: 25, filter: "blur(8px)" } },
+  // Proverbs 20:5, deep water drawn out: words surface from below like a ripple from the centre, then sink back
+  { order: "centre", step: 0.04, from: () => ({ opacity: 0, y: 46, scaleY: 0.55, filter: "blur(6px)" }), move: { type: "spring", stiffness: 110, damping: 13 }, away: { opacity: 0, y: 34, filter: "blur(8px)" } },
+  // Psalm 32:8, the way thou shalt go: words are led in from the left and move on to the right
+  { order: "start", step: 0.035, from: () => ({ opacity: 0, x: -56, filter: "blur(4px)" }), move: { duration: 0.55, ease: EASE }, away: { opacity: 0, x: 56, filter: "blur(4px)" } },
+  // Proverbs 15:22, purposes established: words drop into place and settle with a small bounce
+  { order: "start", step: 0.03, from: () => ({ opacity: 0, y: -64, rotate: -6 }), move: { type: "spring", stiffness: 260, damping: 15 }, away: { opacity: 0, y: 40, rotate: 4 } },
+  // Matthew 11:28, I will give you rest: a slow exhale, words soften into focus from the centre
+  { order: "centre", step: 0.05, from: () => ({ opacity: 0, scale: 1.3, filter: "blur(14px)" }), move: { duration: 1, ease: "easeOut" }, away: { opacity: 0, scale: 0.92, filter: "blur(10px)" } },
+  // Proverbs 19:20, hear counsel: words arrive like speech, quick and clear, each one landing with a small lift
+  { order: "start", step: 0.045, from: () => ({ opacity: 0, y: 8, scale: 0.96 }), move: { duration: 0.3, ease: "easeOut" }, away: { opacity: 0, y: -8 } },
+  // Galatians 6:2, bear one another's burdens: words come in from both sides and meet in the middle
+  { order: "ends", step: 0.045, from: (n) => ({ opacity: 0, x: n % 2 ? 80 : -80, filter: "blur(6px)" }), move: { type: "spring", stiffness: 140, damping: 18 }, away: { opacity: 0, y: -20, filter: "blur(6px)" } },
+  // Isaiah 9:6, Wonderful, Counsellor: the names burst out from the centre in a flash of light
+  {
+    order: "centre",
+    step: 0.04,
+    from: () => ({ opacity: 0, scale: 0.3, textShadow: "0 0 0px rgba(255,200,90,0)" }),
+    to: { textShadow: ["0 0 0px rgba(255,200,90,0)", "0 0 28px rgba(255,200,90,.95)", "0 0 0px rgba(255,200,90,0)"] },
+    move: { duration: 0.9, ease: EASE },
+    away: { opacity: 0, scale: 1.35, filter: "blur(10px)" },
+  },
+];
+
+function rank(order: Fx["order"], n: number, count: number) {
+  const mid = (count - 1) / 2;
+  if (order === "centre") return Math.abs(n - mid);
+  if (order === "ends") return Math.min(n, count - 1 - n);
+  return n;
+}
+
 /**
- * One verse. Words rise out of a blur and tip upright one after another; gold keywords shimmer;
- * the reference arrives between two lines that draw outwards. On the way out the words drift up
- * and dissolve while the next verse is already rising underneath.
+ * One verse, with its own entrance and exit (FX). Gold keywords shimmer, and the reference
+ * arrives between two lines that draw outwards. The next verse starts as this one leaves.
  */
-function Verse({ verse, play, reduce }: { verse: VerseT; play: boolean; reduce: boolean }) {
+function Verse({ verse, fx, play, reduce }: { verse: VerseT; fx: Fx; play: boolean; reduce: boolean }) {
   const words = verse.text.split(" ");
-  const ease = [0.22, 1, 0.36, 1] as const;
-  const box = {
-    hidden: {},
-    in: { transition: { staggerChildren: reduce ? 0 : 0.03, delayChildren: reduce ? 0 : 0.4 } },
-    out: { transition: { staggerChildren: reduce ? 0 : 0.012 } },
-  };
+  const base = reduce ? 0 : 0.4;
+  const last = Math.max(...words.map((_, n) => rank(fx.order, n, words.length)));
   const word = reduce
     ? { hidden: { opacity: 0 }, in: { opacity: 1, transition: { duration: 0 } }, out: { opacity: 0, transition: { duration: 0 } } }
     : {
-        hidden: { opacity: 0, y: 28, rotateX: -70, filter: "blur(10px)" },
-        in: { opacity: 1, y: 0, rotateX: 0, filter: "blur(0px)", transition: { duration: 0.6, ease } },
-        out: { opacity: 0, y: -22, rotateX: 25, filter: "blur(8px)", transition: { duration: 0.4, ease: "easeIn" } },
+        hidden: ({ n }: { n: number }) => ({ ...fx.from(n), transition: { duration: 0 } }),
+        in: ({ r }: { r: number }) => ({ ...settled, ...fx.to, transition: { ...fx.move, delay: base + r * fx.step } }),
+        out: ({ r }: { r: number }) => ({ ...fx.away, transition: { duration: 0.4, ease: "easeIn", delay: r * 0.012 } }),
       };
+  const after = reduce ? 0 : base + last * fx.step + 0.25;
   const caption = reduce
     ? word
     : {
-        hidden: { opacity: 0, y: 10, letterSpacing: "0.6em" },
-        in: { opacity: 1, y: 0, letterSpacing: "0.32em", transition: { duration: 0.7, ease } },
+        hidden: { opacity: 0, y: 10, letterSpacing: "0.6em", transition: { duration: 0 } },
+        in: { opacity: 1, y: 0, letterSpacing: "0.32em", transition: { duration: 0.7, ease: EASE, delay: after } },
         out: { opacity: 0, transition: { duration: 0.25 } },
       };
   const line = reduce
     ? word
-    : { hidden: { scaleX: 0, opacity: 0 }, in: { scaleX: 1, opacity: 1, transition: { duration: 0.7, ease } }, out: { scaleX: 0, opacity: 0, transition: { duration: 0.25 } } };
+    : {
+        hidden: { scaleX: 0, opacity: 0, transition: { duration: 0 } },
+        in: { scaleX: 1, opacity: 1, transition: { duration: 0.7, ease: EASE, delay: after } },
+        out: { scaleX: 0, opacity: 0, transition: { duration: 0.25 } },
+      };
 
   return (
-    <motion.figure className="relative [grid-area:1/1]" variants={box} initial="hidden" animate={play ? "in" : "hidden"} exit="out">
+    <motion.figure className="relative [grid-area:1/1]" initial="hidden" animate={play ? "in" : "hidden"} exit="out">
       <blockquote className={verseCls} style={{ perspective: 900 }}>
         {words.map((w, n) => (
           <motion.span
             key={n}
+            custom={{ n, r: rank(fx.order, n, words.length) }}
             variants={word}
             style={{ transformOrigin: "50% 100%" }}
             className={`mr-[0.25em] inline-block ${KEYWORDS.test(w.replace(/[^A-Za-z]/g, "")) ? "text-metal scripture-shimmer" : "text-fg"}`}
