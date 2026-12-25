@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Eye, EyeOff, KeyRound, MailCheck, ShieldCheck } from "lucide-react";
-import { FORCED_SIGN_OUT_KEY, useAuth } from "@/auth/AuthProvider";
+import { useAuth } from "@/auth/AuthProvider";
 import { DEMO_ACCOUNTS, MOCK_PASSWORD } from "@/auth/mockUsers";
 import { Embers } from "@/components/brand/Embers";
 import { BrandLockup, YmrTenLogo } from "@/components/brand/Logo";
@@ -25,7 +25,7 @@ function AuthLayout({ children }: { children: React.ReactNode }) {
           <div>
             <YmrTenLogo className="w-28" />
             <h1 className="mt-8 font-display text-6xl font-black leading-[0.9] text-metal">
-              Staff
+              Team
               <br />
               Portal
             </h1>
@@ -57,17 +57,7 @@ export default function Login() {
   const { login, user } = useAuth();
   const nav = useNavigate();
   const loc = useLocation() as { state?: { from?: string; notice?: string; email?: string } };
-  // Shown once after the portal signed someone out because the server ended their session
-  const [forced] = useState(() => {
-    try {
-      const was = sessionStorage.getItem(FORCED_SIGN_OUT_KEY) === "1";
-      sessionStorage.removeItem(FORCED_SIGN_OUT_KEY);
-      return was;
-    } catch {
-      return false;
-    }
-  });
-  const notice = loc.state?.notice ?? (forced ? "You've been signed out. Your session ended or your account was changed; if you can't sign in again, contact the team lead." : null);
+  const notice = loc.state?.notice ?? null;
   const [email, setEmail] = useState(loc.state?.email ?? "");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);

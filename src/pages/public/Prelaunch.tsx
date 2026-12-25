@@ -45,11 +45,11 @@ const COPY: Record<Kind, { image: string; eyebrow: string; title: React.ReactNod
     verse: "Bear ye one another's burdens, and so fulfil the law of Christ.",
     verseRef: "Galatians 6:2",
     heading: "Team sign-up opens soon",
-    body: "Applications for the City Takers counselling team open with the new staff portal in the next few days. Reach the team lead below if you'd like to be told the moment it opens.",
+    body: "Applications for the City Takers counselling team open with the new team portal in the next few days. Reach the team lead below if you'd like to be told the moment it opens.",
   },
   portal: {
     image: "/gallery/ymr-moment-01.jpg",
-    eyebrow: "Staff portal",
+    eyebrow: "Team portal",
     title: (
       <>
         The portal is <span className="text-metal">almost ready.</span>

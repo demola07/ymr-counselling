@@ -95,7 +95,7 @@ export default function JoinTeam() {
         <SuccessCard title="Welcome back!">
           <p>We already had you on the counselling team, so we've updated your details and added you to the <strong className="text-fg">YMR 2026</strong> team.</p>
           <p>
-            Sign in to the staff portal with your <strong className="text-fg">existing password</strong>. Never set one, or forgotten it? Use{" "}
+            Sign in to the team portal with your <strong className="text-fg">existing password</strong>. Never set one, or forgotten it? Use{" "}
             <Link to="/forgot-password" className="font-semibold text-brand hover:underline">Forgot password</Link> and we'll email you a link.
           </p>
           <p className="text-sm">Counsellors' briefing: December 25, 4pm, Counselling Tent.</p>
@@ -104,7 +104,7 @@ export default function JoinTeam() {
       ) : done ? (
         <SuccessCard title="Application received">
           <p>Thank you for offering to serve. Your account is now <strong className="text-fg">awaiting approval</strong> from a super admin.</p>
-          <p>Once you're approved you'll get an email, and you can sign in to the staff portal with the email and password you just chose.</p>
+          <p>Once you're approved you'll get an email, and you can sign in to the team portal with the email and password you just chose.</p>
           <p className="text-sm">Counsellors' briefing: December 25, 4pm, Counselling Tent.</p>
         </SuccessCard>
       ) : (
@@ -172,7 +172,7 @@ export default function JoinTeam() {
               <>
                 <h2 className="font-display text-3xl font-bold">Choose your password</h2>
                 <p className="text-fg/65">
-                  You'll use <strong className="text-fg">{v.email || "your email"}</strong> and this password to sign in to the staff portal once a super admin approves your account.
+                  You'll use <strong className="text-fg">{v.email || "your email"}</strong> and this password to sign in to the team portal once a super admin approves your account.
                 </p>
                 <Field label="Password" error={f.errors.password} hint="At least 8 characters">
                   <input className={inputCls} type="password" autoComplete="new-password" value={v.password} onChange={(e) => f.set("password", e.target.value)} />

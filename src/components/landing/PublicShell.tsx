@@ -80,7 +80,7 @@ export function PublicNav() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <NavLink to="/login" className="hidden rounded-full px-4 py-2 text-sm font-medium text-fg/80 hover:text-fg sm:block">
-              Staff portal
+              Team portal
             </NavLink>
             <Link to="/counselling" className="btn-ember hidden !px-5 !py-2.5 sm:inline-flex">
               Book counselling
@@ -123,7 +123,7 @@ export function PublicNav() {
                   Book counselling
                 </Link>
                 <Link to="/login" onClick={() => setOpen(false)} className="btn-ghost-gold">
-                  Staff portal
+                  Team portal
                 </Link>
               </div>
             </nav>
@@ -150,7 +150,7 @@ export function PublicFooter() {
             <li><Link className="hover:text-fg" to="/counselling">Book counselling</Link></li>
             <li><Link className="hover:text-fg" to="/new-believer">I gave my life to Jesus</Link></li>
             <li><Link className="hover:text-fg" to="/join">Serve as a counsellor</Link></li>
-            <li><Link className="hover:text-fg" to="/login">Staff portal</Link></li>
+            <li><Link className="hover:text-fg" to="/login">Team portal</Link></li>
           </ul>
         </div>
         <div>

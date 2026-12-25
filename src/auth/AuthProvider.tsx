@@ -6,8 +6,6 @@ import type { StaffMember } from "@/types";
 import { can, type Permission } from "./permissions";
 
 const KEY = "ymr-session";
-/** Set when the portal signed someone out on its own; the sign-in page explains why. */
-export const FORCED_SIGN_OUT_KEY = "ymr-signed-out";
 const RECHECK_MS = 60_000;
 
 interface AuthValue {
@@ -40,19 +38,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
 
   /** End the session in this browser and forget every record it loaded. */
-  const endSession = useCallback(
-    (forced: boolean) => {
-      try {
-        localStorage.removeItem(KEY);
-        if (forced) sessionStorage.setItem(FORCED_SIGN_OUT_KEY, "1");
-      } catch {
-        /* ignore */
-      }
-      qc.clear();
-      setUser(null);
-    },
-    [qc],
-  );
+  const endSession = useCallback(() => {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
+    qc.clear();
+    setUser(null);
+  }, [qc]);
 
   useEffect(() => {
     const s = readSession();
@@ -85,13 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [adoptSession],
   );
 
-  const logout = useCallback(() => endSession(false), [endSession]);
-
   // The API refused this session (e.g. the account was deactivated): sign out now
   useEffect(() => {
-    const onSignedOut = () => endSession(true);
-    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
-    return () => window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
+    window.addEventListener(SIGNED_OUT_EVENT, endSession);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, endSession);
   }, [endSession]);
 
   // Re-check the account every minute and when the tab comes back, so someone
@@ -105,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const u = await api.auth.me(userId);
         if (stopped) return;
-        if (!u || u.status !== "active") endSession(true);
+        if (!u || u.status !== "active") endSession();
         else setUser((prev) => (prev && (prev.role !== u.role || prev.name !== u.name) ? u : prev));
       } catch {
         /* offline or server error: try again next time */
@@ -130,8 +121,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user]);
 
   const value = useMemo<AuthValue>(
-    () => ({ user, ready, login, adoptSession, logout, refresh, can: (p) => can(user?.role, p) }),
-    [user, ready, login, adoptSession, logout, refresh],
+    () => ({ user, ready, login, adoptSession, logout: endSession, refresh, can: (p) => can(user?.role, p) }),
+    [user, ready, login, adoptSession, endSession, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
