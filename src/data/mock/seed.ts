@@ -135,6 +135,8 @@ export function generateStaff(): StaffMember[] {
       state: r.weighted(STATE_W),
       country: "Nigeria",
       denomination: r.weighted(DENOM_W.filter(([d]) => d !== "None")),
+      date_of_birth: i % 3 ? `${1975 + (i % 25)}-0${1 + (i % 9)}-1${i % 9}` : null,
+      address: i % 3 ? `${3 + i} Redemption Avenue, off Church Street` : null,
       years_of_experience: r.int(0, 15),
       has_certification: r.chance(0.35),
       specialties: [r.pick(specialties), ...(r.chance(0.6) ? [r.pick(specialties)] : [])].filter((v, idx, a) => a.indexOf(v) === idx),

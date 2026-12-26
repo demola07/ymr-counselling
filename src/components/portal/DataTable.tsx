@@ -143,6 +143,7 @@ export function DataTable<T extends { id: string }>({
                   )}
                 </th>
               ))}
+              {onRowClick && <th className="w-8" aria-hidden />}
             </tr>
           </thead>
           <tbody>
@@ -155,6 +156,7 @@ export function DataTable<T extends { id: string }>({
                         <Skeleton className="h-4 w-full max-w-[140px]" />
                       </td>
                     ))}
+                    {onRowClick && <td />}
                   </tr>
                 ))
               : view.map((r) => (
@@ -173,6 +175,21 @@ export function DataTable<T extends { id: string }>({
                         {c.cell(r)}
                       </td>
                     ))}
+                    {onRowClick && (
+                      <td className="w-8 pr-3 text-muted-foreground">
+                        <button
+                          type="button"
+                          className="rounded-md p-1 hover:text-foreground"
+                          aria-label="View full details"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRowClick(r);
+                          }}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
           </tbody>

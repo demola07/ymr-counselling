@@ -7,6 +7,7 @@ import { useAuth } from "@/auth/AuthProvider";
 import { PERMISSION_MATRIX, ROLE_LABEL, ROLE_PERMISSIONS } from "@/auth/permissions";
 import { DataTable, FilterSelect, type Column } from "@/components/portal/DataTable";
 import { Avatar, PageHeader, Panel } from "@/components/portal/kit";
+import { StaffSheet } from "@/components/portal/StaffSheet";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -25,6 +26,7 @@ export function Access() {
   const invalidate = useInvalidate();
   const [role, setRole] = useState<Role | "all">("all");
   const [invite, setInvite] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [link, setLink] = useState<{ name: string; url: string; phone: string | null } | null>(null);
   const [form, setForm] = useState({ name: "", email: "", role: "user" as Role });
 
@@ -92,7 +94,7 @@ export function Access() {
       className: "text-right",
       cell: (s) =>
         s.id !== user?.id && (
-          <span className="inline-flex gap-1">
+          <span className="inline-flex gap-1" onClick={(e) => e.stopPropagation()}>
             {s.status === "active" && s.has_password === false && (
               <Button
                 size="sm"
@@ -134,16 +136,19 @@ export function Access() {
           <ul className="divide-y">
             {pending.map((s) => (
               <li key={s.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center">
-                <div className="flex flex-1 items-center gap-3">
+                <button type="button" onClick={() => setOpenId(s.id)} className="group flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`View ${s.name}'s profile`}>
                   <Avatar name={s.name} />
                   <div className="min-w-0">
-                    <p className="font-semibold">{s.name}</p>
+                    <p className="font-semibold group-hover:underline">{s.name}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {s.email} · {s.specialties.join(", ") || "No specialties listed"} · applied {fmtAgo(s.created_at)}
                     </p>
                   </div>
-                </div>
+                </button>
                 <div className="flex gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setOpenId(s.id)}>
+                    View
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => patch(s, { status: "deactivated" }, `Declined ${s.name}`)}>
                     <X className="mr-1 h-3.5 w-3.5" /> Decline
                   </Button>
@@ -164,6 +169,7 @@ export function Access() {
           loading={staff.isLoading}
           search={(s, q) => s.name.toLowerCase().includes(q) || s.email.includes(q)}
           searchPlaceholder="Search team"
+          onRowClick={(s) => setOpenId(s.id)}
           initialSort={{ key: "role", dir: "asc" }}
           toolbar={<FilterSelect label="Role" value={role} onChange={setRole} options={(["user", "admin", "super-admin"] as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))} />}
         />
@@ -194,6 +200,8 @@ export function Access() {
           </table>
         </Panel>
       </div>
+
+      <StaffSheet member={staff.data?.find((s) => s.id === openId) ?? null} onClose={() => setOpenId(null)} />
 
       <Dialog open={invite} onOpenChange={setInvite}>
         <DialogContent className="sm:max-w-md">

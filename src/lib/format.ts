@@ -10,6 +10,12 @@ export const fmtNaira = (n: number) =>
 
 const toDate = (d: string | Date) => (typeof d === "string" ? parseISO(d) : d);
 export const fmtDate = (d: string | Date | null | undefined, pattern = "d MMM yyyy") => (d ? format(toDate(d), pattern) : "—");
+/** A birthday as stored: some older records hold free text, so show those as written. */
+export const fmtBirth = (d: string | null | undefined) => {
+  if (!d) return null;
+  const x = parseISO(d);
+  return Number.isNaN(x.getTime()) ? d : format(x, "d MMM yyyy");
+};
 export const fmtDateTime = (d: string | Date | null | undefined) => (d ? format(toDate(d), "d MMM yyyy, h:mm a") : "—");
 export const fmtAgo = (d: string | Date | null | undefined) =>
   d ? `${formatDistanceToNowStrict(toDate(d))} ago` : "never";

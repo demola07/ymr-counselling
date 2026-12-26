@@ -83,6 +83,9 @@ export interface StaffMember {
   state: string | null;
   country: string | null;
   denomination: string | null;
+  /** Held for people from earlier editions; the join form doesn't ask for them. */
+  date_of_birth?: string | null;
+  address?: string | null;
   years_of_experience: number;
   has_certification: boolean;
   specialties: string[];

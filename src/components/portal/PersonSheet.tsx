@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, FileText, Mail, MapPin, MessageCircle, MessageSquareText, Pencil, Phone, Send, StickyNote, UserCheck } from "lucide-react";
+import { CalendarClock, FileText, Mail, MessageCircle, MessageSquareText, Pencil, Phone, Send, StickyNote, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { api } from "@/data/api";
 import { useInvalidate, useStaff } from "@/hooks/queries";
-import { fmtDate, fmtDateTime, fmtPhone, whatsappLink } from "@/lib/format";
+import { fmtBirth, fmtDate, fmtDateTime, fmtPhone, whatsappLink } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Convert, Counsellee, CounselleeStatus, FollowUpStatus, PersonFields, TimelineEntry } from "@/types";
 import { AGE_GROUPS, NIGERIAN_STATES } from "@/config/site";
@@ -25,12 +25,52 @@ const TL_ICON: Record<TimelineEntry["type"], typeof Phone> = {
   created: CalendarClock,
 };
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+/** The side panel used for every person: full width on phones, roomy on bigger screens. */
+export const PANEL_CLS = "w-full overflow-y-auto p-0 sm:max-w-2xl lg:max-w-3xl";
+
+export function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+}
+
+export function Facts({ children }: { children: React.ReactNode }) {
+  return <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 rounded-2xl border p-4 sm:grid-cols-3 sm:p-5">{children}</dl>;
+}
+
+/** One detail, label above value. `wide` spans two columns, `full` the whole row. */
+export function Fact({ label, value, wide, full }: { label: string; value: React.ReactNode; wide?: boolean; full?: boolean }) {
   return (
-    <div className="flex justify-between gap-4 py-2 text-sm">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{value || "—"}</dd>
+    <div className={cn("min-w-0", wide && "col-span-2", full && "col-span-full")}>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm font-medium [overflow-wrap:anywhere]">{value || "—"}</dd>
     </div>
+  );
+}
+
+export function ContactButtons({ phone, email }: { phone: string | null; email: string | null }) {
+  return (
+    <>
+      {phone && (
+        <Button size="sm" variant="outline" asChild>
+          <a href={`tel:${phone}`}>
+            <Phone className="mr-1.5 h-3.5 w-3.5" /> Call
+          </a>
+        </Button>
+      )}
+      {phone && (
+        <Button size="sm" variant="outline" asChild>
+          <a href={whatsappLink(phone)} target="_blank" rel="noreferrer">
+            <MessageCircle className="mr-1.5 h-3.5 w-3.5" /> WhatsApp
+          </a>
+        </Button>
+      )}
+      {email && (
+        <Button size="sm" variant="outline" asChild>
+          <a href={`mailto:${email}`}>
+            <Mail className="mr-1.5 h-3.5 w-3.5" /> Email
+          </a>
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -88,11 +128,11 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
 
   return (
     <Sheet open={!!p} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent className="w-full overflow-y-auto p-0 sm:max-w-lg">
+      <SheetContent className={PANEL_CLS}>
         {p && (
           <>
-            <SheetHeader className="space-y-0 border-b bg-gradient-to-br from-ember/10 to-transparent p-6 text-left">
-              <div className="flex items-start gap-4">
+            <SheetHeader className="space-y-0 border-b bg-gradient-to-br from-ember/10 to-transparent p-6 text-left sm:px-8">
+              <div className="flex items-start gap-4 pr-6">
                 <Avatar name={p.name} className="h-14 w-14 text-base" />
                 <div className="min-w-0">
                   <SheetTitle className="font-display text-xl">{p.name}</SheetTitle>
@@ -105,28 +145,8 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                   </SheetDescription>
                 </div>
               </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {p.phone_number && (
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={`tel:${p.phone_number}`}>
-                      <Phone className="mr-1.5 h-3.5 w-3.5" /> Call
-                    </a>
-                  </Button>
-                )}
-                {p.phone_number && (
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={whatsappLink(p.phone_number)} target="_blank" rel="noreferrer">
-                      <MessageCircle className="mr-1.5 h-3.5 w-3.5" /> WhatsApp
-                    </a>
-                  </Button>
-                )}
-                {p.email && (
-                  <Button size="sm" variant="outline" asChild>
-                    <a href={`mailto:${p.email}`}>
-                      <Mail className="mr-1.5 h-3.5 w-3.5" /> Email
-                    </a>
-                  </Button>
-                )}
+              <div className="flex flex-wrap gap-2 pt-5">
+                <ContactButtons phone={p.phone_number} email={p.email} />
                 {can("notifications:send") && (p.phone_number || p.email) && (
                   <Button size="sm" onClick={() => navigate("/portal/notifications?tab=compose", { state: { people: [{ id: p.id, kind: p.kind, name: p.name || "Unnamed" }] } })}>
                     <Send className="mr-1.5 h-3.5 w-3.5" /> Send a message
@@ -135,7 +155,7 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
               </div>
             </SheetHeader>
 
-            <div className="space-y-6 p-6">
+            <div className="space-y-6 p-6 sm:px-8">
               {p.kind === "counsellee" && (
                 <section className="rounded-2xl border bg-muted/40 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Request</p>
@@ -229,8 +249,15 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                 </section>
               )}
 
+              {p.kind === "counsellee" && p.counsellor_comments && (
+                <section>
+                  <SectionTitle>Counsellor's comments</SectionTitle>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{p.counsellor_comments}</p>
+                </section>
+              )}
+
               <section>
-                <div className="mb-1 flex items-center justify-between">
+                <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Details</p>
                   {writable && !editing && (
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setEditing(true)}>
@@ -241,31 +268,28 @@ export function PersonSheet({ person, onClose }: { person: Convert | Counsellee 
                 {editing ? (
                   <DetailsForm person={p} busy={busy} onCancel={() => setEditing(false)} onSave={async (patch) => (await update(patch, "Details saved")) && setEditing(false)} />
                 ) : (
-                <dl className="divide-y">
-                  <Row label="Phone" value={fmtPhone(p.phone_number)} />
-                  <Row label="Email" value={p.email} />
-                  <Row label="Gender" value={p.gender} />
-                  <Row label="Age group" value={p.age_group} />
-                  <Row label="Relationship" value={p.relationship_status} />
-                  <Row
-                    label="Location"
-                    value={
-                      (p.state || p.country) && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-muted-foreground" />
-                          {[p.address, p.state, p.country].filter(Boolean).join(", ")}
-                        </span>
-                      )
-                    }
-                  />
-                  <Row label="Nearest bus stop" value={p.nearest_bus_stop} />
-                  <Row label={p.is_student ? "School" : "Occupation"} value={p.is_student ? p.school : p.occupation} />
-                  <Row label="Church" value={p.denomination} />
-                  {p.kind === "convert" && <Row label="Decision made" value={p.online ? "Online" : "At Redemption City"} />}
-                  {p.kind === "convert" && <Row label="Open to follow-up" value={p.availability_for_follow_up ? "Yes" : "No"} />}
-                  {p.kind === "counsellee" && <Row label="Session" value={fmtDateTime(p.session_at)} />}
-                  <Row label="Captured" value={`${fmtDate(p.created_at)} · ${p.source.replace("-", " ")}`} />
-                </dl>
+                  <Facts>
+                    <Fact label="Phone" value={fmtPhone(p.phone_number)} />
+                    <Fact label="Email" value={p.email} wide />
+                    <Fact label="Gender" value={p.gender} />
+                    <Fact label="Age group" value={p.age_group} />
+                    <Fact label="Date of birth" value={fmtBirth(p.date_of_birth)} />
+                    <Fact label="Relationship" value={p.relationship_status} />
+                    <Fact label="State" value={p.state} />
+                    <Fact label="Country" value={p.country} />
+                    <Fact label="Address" value={p.address} wide />
+                    <Fact label="Nearest bus stop" value={p.nearest_bus_stop} />
+                    <Fact label="Church" value={p.denomination} wide />
+                    <Fact label="Student" value={p.is_student ? "Yes" : "No"} />
+                    {(p.is_student || p.school) && <Fact label="School" value={p.school} wide />}
+                    {(!p.is_student || p.occupation) && <Fact label="Occupation" value={p.occupation} />}
+                    {p.kind === "convert" && <Fact label="Decision made" value={p.online ? "Online" : "At Redemption City"} />}
+                    {p.kind === "convert" && <Fact label="Open to follow-up" value={p.availability_for_follow_up ? "Yes" : "No"} />}
+                    {p.kind === "convert" && <Fact label="Last contacted" value={p.last_contacted_at ? fmtDateTime(p.last_contacted_at) : "Not yet"} />}
+                    {p.kind === "counsellee" && <Fact label="Session" value={fmtDateTime(p.session_at)} />}
+                    {!canAssign && <Fact label="Counsellor" value={p.assigned_to ? staff.data?.find((s) => s.id === p.assigned_to)?.name : "Unassigned"} />}
+                    <Fact label="Captured" value={`${fmtDate(p.created_at)} · ${p.source.replace("-", " ")}`} />
+                  </Facts>
                 )}
               </section>
 
