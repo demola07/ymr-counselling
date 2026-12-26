@@ -29,7 +29,18 @@ function TopStrip() {
         <p className="hidden shrink-0 items-center gap-3 sm:flex">
           {c.phase === "before" && (
             <span className="tabular">
-              <span className="text-fg">{c.days}</span>d <span className="text-fg">{String(c.hours).padStart(2, "0")}</span>h to go
+              {c.days > 0 && (
+                <>
+                  <span className="text-fg">{c.days}</span>d{" "}
+                </>
+              )}
+              <span className="text-fg">{String(c.hours).padStart(2, "0")}</span>h{" "}
+              {c.days === 0 && (
+                <>
+                  <span className="text-fg">{String(c.minutes).padStart(2, "0")}</span>m{" "}
+                </>
+              )}
+              to go
             </span>
           )}
           {c.phase === "live" && <span className="font-semibold text-ember-text">Live · Day {c.dayOfEvent} · Visit the counselling stand</span>}

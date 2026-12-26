@@ -53,7 +53,7 @@ export default function Overview() {
             </h1>
             <p className="mt-2 max-w-xl text-cream/70">
               {isCurrent && c.phase === "before"
-                ? `City Takers starts in ${c.days} days. ${s ? `${fmtNum(s.unassignedCounsellees)} counselling requests are waiting for a counsellor.` : ""}`
+                ? `City Takers starts in ${c.timeLeft}. ${s ? `${fmtNum(s.unassignedCounsellees)} counselling requests are waiting for a counsellor.` : ""}`
                 : isCurrent && c.phase === "live"
                   ? `We're live — Day ${c.dayOfEvent}. Every form captured today is a life to follow up.`
                   : `Looking back at ${edition.theme}: ${s ? `${fmtNum(s.converts)} converts and ${fmtNum(s.counsellees)} counsellees.` : ""}`}

@@ -122,7 +122,7 @@ function EventChip() {
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ember opacity-60" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-ember" />
       </span>
-      {c.phase === "before" ? `${c.days} days to City Takers` : c.phase === "live" ? `Live · Day ${c.dayOfEvent}` : "YMR 2026 complete"}
+      {c.phase === "before" ? `${c.timeLeft} to City Takers` : c.phase === "live" ? `Live · Day ${c.dayOfEvent}` : "YMR 2026 complete"}
     </div>
   );
 }

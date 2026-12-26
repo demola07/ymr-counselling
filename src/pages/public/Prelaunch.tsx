@@ -73,7 +73,7 @@ export default function Prelaunch({ kind }: { kind: Kind }) {
         {kind !== "portal" && (
         <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember" /> Opening soon
-          {countdown.phase === "before" && <span className="font-normal normal-case tracking-normal text-fg/60">· {countdown.days} days to YMR</span>}
+          {countdown.phase === "before" && <span className="font-normal normal-case tracking-normal text-fg/60">· {countdown.timeLeft} to YMR</span>}
         </span>
         )}
         <h2 className={kind === "portal" ? "font-display text-5xl font-bold leading-tight" : "mt-6 font-display text-4xl font-bold leading-tight"}>{c.heading}</h2>

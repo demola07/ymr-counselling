@@ -10,6 +10,12 @@ function parts(ms: number) {
   return { days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), minutes: Math.floor((s % 3600) / 60), seconds: s % 60 };
 }
 
+/** "3 days", then "5 hours" on the last day, then "20 minutes" in the last hour. */
+function timeLeft({ days, hours, minutes }: ReturnType<typeof parts>) {
+  const [n, unit] = days ? [days, "day"] : hours ? [hours, "hour"] : [Math.max(1, minutes), "minute"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
 export function useCountdown() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -18,7 +24,8 @@ export function useCountdown() {
   }, []);
   const phase = now < EVENT_START.getTime() ? "before" : now <= EVENT_END.getTime() ? "live" : "after";
   const day = Math.floor((now - DAY_ONE_START.getTime()) / 86400_000) + 1;
-  return { phase, ...parts(EVENT_START.getTime() - now), dayOfEvent: Math.min(EVENT_DAYS, Math.max(1, day)) } as const;
+  const left = parts(EVENT_START.getTime() - now);
+  return { phase, ...left, timeLeft: timeLeft(left), dayOfEvent: Math.min(EVENT_DAYS, Math.max(1, day)) } as const;
 }
 
 export function Countdown({ className, size = "lg" }: { className?: string; size?: "sm" | "lg" }) {
