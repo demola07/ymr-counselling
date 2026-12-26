@@ -86,6 +86,9 @@ export interface StaffMember {
   /** Held for people from earlier editions; the join form doesn't ask for them. */
   date_of_birth?: string | null;
   address?: string | null;
+  nationality?: string | null;
+  /** Null or missing: never asked. */
+  attending_briefing?: boolean | null;
   years_of_experience: number;
   has_certification: boolean;
   specialties: string[];

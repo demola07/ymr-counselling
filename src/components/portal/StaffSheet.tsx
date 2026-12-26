@@ -95,6 +95,7 @@ function Profile({ s, onClose }: { s: StaffMember; onClose: () => void }) {
             <Fact label="Email" value={s.email} wide />
             <Fact label="Gender" value={s.gender} />
             <Fact label="Date of birth" value={fmtBirth(s.date_of_birth)} />
+            <Fact label="Nationality" value={s.nationality} />
             <Fact label="State" value={s.state} />
             <Fact label="Country" value={s.country} />
             <Fact label="Church" value={s.denomination} wide />
@@ -108,6 +109,7 @@ function Profile({ s, onClose }: { s: StaffMember; onClose: () => void }) {
             <Fact label="Years of experience" value={fmtNum(s.years_of_experience)} />
             <Fact label="Certified counsellor" value={s.has_certification ? "Yes" : "No"} />
             <Fact label="Attending in person" value={s.will_attend ? "Yes" : "No, serving remotely"} />
+            {s.attending_briefing != null && <Fact label="Attending the briefing" value={s.attending_briefing ? "Yes" : "No"} />}
             <Fact
               label="Areas they can help with"
               full

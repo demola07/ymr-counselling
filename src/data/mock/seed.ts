@@ -136,6 +136,8 @@ export function generateStaff(): StaffMember[] {
       country: "Nigeria",
       denomination: r.weighted(DENOM_W.filter(([d]) => d !== "None")),
       date_of_birth: i % 3 ? `${1975 + (i % 25)}-0${1 + (i % 9)}-1${i % 9}` : null,
+      nationality: i % 7 ? "Nigeria" : "Ghana",
+      attending_briefing: status === "pending" ? i % 2 === 0 : null,
       address: i % 3 ? `${3 + i} Redemption Avenue, off Church Street` : null,
       years_of_experience: r.int(0, 15),
       has_certification: r.chance(0.35),
@@ -254,7 +256,7 @@ export function generateTemplates(): MessageTemplate[] {
     { id: "tpl_welcome_email", name: "Welcome — first steps", channel: "email", subject: "Welcome to the family, {{first_name}} 🔥", category: "welcome", updated_at: t, body: "Dear {{first_name}},\n\nHeaven is rejoicing over you! Your decision at YMR {{edition_year}} — {{edition_theme}} is the beginning of a beautiful journey.\n\nHere are three first steps:\n1. Read the Gospel of John, one chapter a day.\n2. Talk to God every day — just as you'd talk to a friend.\n3. Find a Bible-believing church near you. Reply to this email and we'll help.\n\n\"Therefore if any man be in Christ, he is a new creature.\" — 2 Corinthians 5:17\n\nWith love,\nYMR Counselling & Follow-up" },
     { id: "tpl_followup_wa", name: "Week-one check-in", channel: "whatsapp", subject: null, category: "follow-up", updated_at: t, body: "Hello {{first_name}} 👋🏾 It's the YMR follow-up team. How has your first week been? Is there anything we can pray with you about? Reply here anytime." },
     { id: "tpl_session_sms", name: "Session reminder", channel: "sms", subject: null, category: "reminder", updated_at: t, body: "Hi {{first_name}}, your counselling session at YMR is on {{session_time}} at the Counselling Tent, Old Auditorium. Ref: {{reference}}." },
-    { id: "tpl_counsellor_brief", name: "Counsellor briefing", channel: "email", subject: "City Takers — counsellor briefing & rota", category: "event", updated_at: t, body: "Dear {{first_name}},\n\nThank you for serving at YMR {{edition_year}}. The counsellors' briefing holds on Dec 25 at 4pm in the Counselling Tent. Please come with your Bible, notepad and a charged phone.\n\nGod bless you,\nCounselling Team Lead" },
+    { id: "tpl_counsellor_brief", name: "Counsellor briefing", channel: "email", subject: "City Takers — counsellor briefing & rota", category: "event", updated_at: t, body: "Dear {{first_name}},\n\nThank you for serving at YMR {{edition_year}}. The counsellors' briefing holds on Dec 26 at 2pm in the Old Auditorium. Please come with your Bible, notepad and a charged phone.\n\nGod bless you,\nCounselling Team Lead" },
     { id: "tpl_devotional_wa", name: "Daily word", channel: "whatsapp", subject: null, category: "devotional", updated_at: t, body: "Good morning {{first_name}} ☀️ Today's word: \"Every place that the sole of your foot shall tread upon, that have I given unto you.\" — Joshua 1:3. Go take your city! 🔥" },
   ];
 }

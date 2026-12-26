@@ -50,6 +50,8 @@ export interface SignupInput {
   has_certification?: boolean;
   specialties?: string[];
   will_attend?: boolean;
+  nationality?: string | null;
+  attending_briefing?: boolean | null;
 }
 
 export interface PublicCounsellingResult {
@@ -140,6 +142,8 @@ const mockApi = {
           has_certification: input.has_certification ?? existing.has_certification,
           specialties: input.specialties ?? existing.specialties,
           will_attend: input.will_attend ?? existing.will_attend,
+          nationality: input.nationality ?? existing.nationality,
+          attending_briefing: input.attending_briefing ?? existing.attending_briefing,
         });
         if (existing.status === "active" && !existing.editions.includes(CURRENT_YEAR)) existing.editions = [...existing.editions, CURRENT_YEAR];
         db.persist();
@@ -161,6 +165,8 @@ const mockApi = {
         specialties: input.specialties ?? [],
         editions: [CURRENT_YEAR],
         will_attend: input.will_attend ?? true,
+        nationality: input.nationality ?? null,
+        attending_briefing: input.attending_briefing ?? null,
         avatar_url: null,
         created_at: new Date().toISOString(),
         last_active_at: null,

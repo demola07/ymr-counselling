@@ -1,27 +1,48 @@
 import { useState } from "react";
 import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
 import { DENOMINATION_ALIASES } from "@/config/churches";
-import { DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
+import { COUNTRY_ALIASES } from "@/config/countries";
+import { BRIEFING, briefingIsAhead, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "@/data/api";
 import type { Gender } from "@/types";
 import { isEmail, isPhone, useStepForm } from "./useStepForm";
 
 const STEPS = ["About you", "Experience", "Availability", "Your login"];
-const SPECIALTIES = ["Youth & campus", "New believers", "Marriage", "Family", "Career", "Grief", "Addiction recovery", "Mental wellbeing", "Prayer"] as const;
+const SPECIALTIES = ["Youth & campus", "New believers", "Marriage", "Family", "Career", "Grief", "Addiction recovery", "Mental wellbeing", "Prayer", "Other"] as const;
+
+/** What they ticked plus anything typed under Other (commas separate several), without repeats. */
+function areas(ticked: string[], other: string): string[] {
+  const typed = ticked.includes("Other") ? other.split(",").map((x) => x.trim()).filter(Boolean) : [];
+  const out = ticked.filter((x) => x !== "Other");
+  for (const t of typed) {
+    const listed = SPECIALTIES.find((s) => s !== "Other" && s.toLowerCase() === t.toLowerCase());
+    const value = listed ?? t;
+    if (!out.some((x) => x.toLowerCase() === value.toLowerCase())) out.push(value);
+  }
+  return out.slice(0, 20);
+}
+
+const BriefingNote = () => (
+  <p className="text-sm">
+    Counsellors' briefing: {BRIEFING.day}, {BRIEFING.time}, {BRIEFING.place}.
+  </p>
+);
 
 type V = {
   name: string;
   email: string;
   phone_number: string;
   gender: Gender | "";
+  nationality: string;
   state: string;
   denomination: string;
   years_of_experience: string;
   has_certification: boolean;
   specialties: string[];
+  specialty_other: string;
   will_attend: boolean;
-  training: boolean;
+  briefing: boolean | null;
   password: string;
   confirm: string;
 };
@@ -29,17 +50,23 @@ type V = {
 const CHURCHES = DENOMINATIONS.filter((d) => d !== "I don't attend a church yet");
 
 export default function JoinTeam() {
+  // Decided once, so the question can't vanish while someone is filling the form
+  const [askBriefing] = useState(() => briefingIsAhead());
   const f = useStepForm<V>(
-    { name: "", email: "", phone_number: "", gender: "", state: "", denomination: "", years_of_experience: "", has_certification: false, specialties: [], will_attend: true, training: true, password: "", confirm: "" },
+    { name: "", email: "", phone_number: "", gender: "", nationality: "Nigeria", state: "", denomination: "", years_of_experience: "", has_certification: false, specialties: [], specialty_other: "", will_attend: true, briefing: null, password: "", confirm: "" },
     [
       (v) => ({
         name: v.name.trim().split(/\s+/).length < 2 ? "Please enter your full name" : undefined,
         email: !isEmail(v.email) ? "We need a valid email to create your portal access" : undefined,
         phone_number: !isPhone(v.phone_number) ? "Enter a valid phone number" : undefined,
         gender: !v.gender ? "Please choose one" : undefined,
+        nationality: !v.nationality.trim() ? "Please tell us your nationality" : undefined,
       }),
-      (v) => ({ specialties: v.specialties.length === 0 ? "Pick at least one area" : undefined }),
-      () => ({}),
+      (v) => ({
+        specialties: v.specialties.length === 0 ? "Pick at least one area" : undefined,
+        specialty_other: v.specialties.includes("Other") && !areas(["Other"], v.specialty_other).length ? "Tell us in a few words" : undefined,
+      }),
+      (v) => ({ briefing: askBriefing && v.briefing === null ? "Please choose one" : undefined }),
       (v) => ({
         password: v.password.length < 8 ? "Use at least 8 characters" : undefined,
         confirm: v.confirm !== v.password ? "Passwords don't match" : undefined,
@@ -68,8 +95,10 @@ export default function JoinTeam() {
         denomination: v.denomination || null,
         years_of_experience: Number(v.years_of_experience) || 0,
         has_certification: v.has_certification,
-        specialties: v.specialties,
+        specialties: areas(v.specialties, v.specialty_other),
         will_attend: v.will_attend,
+        nationality: v.nationality.trim() || null,
+        attending_briefing: askBriefing ? v.briefing : null,
       });
       setDone(result.status);
     } catch (err) {
@@ -98,14 +127,14 @@ export default function JoinTeam() {
             Sign in to the team portal with your <strong className="text-fg">existing password</strong>. Never set one, or forgotten it? Use{" "}
             <Link to="/forgot-password" className="font-semibold text-brand hover:underline">Forgot password</Link> and we'll email you a link.
           </p>
-          <p className="text-sm">Counsellors' briefing: December 25, 4pm, Counselling Tent.</p>
+          {askBriefing && <BriefingNote />}
           <Link to="/login" className="btn-ember mt-2 inline-flex !py-3">Sign in</Link>
         </SuccessCard>
       ) : done ? (
         <SuccessCard title="Application received">
           <p>Thank you for offering to serve. Your account is now <strong className="text-fg">awaiting approval</strong> from a super admin.</p>
           <p>Once you're approved you'll get an email, and you can sign in to the team portal with the email and password you just chose.</p>
-          <p className="text-sm">Counsellors' briefing: December 25, 4pm, Counselling Tent.</p>
+          {askBriefing && <BriefingNote />}
         </SuccessCard>
       ) : (
         <form onSubmit={submit} noValidate>
@@ -127,6 +156,9 @@ export default function JoinTeam() {
                 </div>
                 <Field label="Gender" error={f.errors.gender}>
                   <Chips options={["Female", "Male"] as const} value={v.gender || null} onChange={(x) => f.set("gender", x as Gender)} />
+                </Field>
+                <Field label="Nationality" error={f.errors.nationality} hint="Search, or type your country.">
+                  <SearchSelect value={v.nationality} onChange={(x) => f.set("nationality", x)} options={COUNTRIES} aliases={COUNTRY_ALIASES} placeholder="Search countries" />
                 </Field>
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="State" optional>
@@ -152,9 +184,14 @@ export default function JoinTeam() {
                 <Field label="Do you hold a professional counselling certification?">
                   <Chips options={["Yes", "No"] as const} value={v.has_certification ? "Yes" : "No"} onChange={(x) => f.set("has_certification", x === "Yes")} />
                 </Field>
-                <Field label="Areas you're comfortable counselling in" error={f.errors.specialties}>
+                <Field label="Areas you're comfortable counselling in" error={f.errors.specialties} hint="Not on the list? Choose Other and tell us.">
                   <Chips multiple options={SPECIALTIES} value={v.specialties} onChange={(x) => f.set("specialties", x as string[])} />
                 </Field>
+                {v.specialties.includes("Other") && (
+                  <Field label="What else can you help with?" error={f.errors.specialty_other} hint="Use commas if there's more than one.">
+                    <input className={inputCls} value={v.specialty_other} maxLength={120} onChange={(e) => f.set("specialty_other", e.target.value)} placeholder="e.g. Finances, Single parents" autoFocus />
+                  </Field>
+                )}
               </>
             )}
             {f.step === 2 && (
@@ -163,9 +200,11 @@ export default function JoinTeam() {
                 <Field label="Will you be at YMR 2026 in person (Dec 26 – 30)?">
                   <Chips options={["Yes", "No — I can serve remotely"] as const} value={v.will_attend ? "Yes" : "No — I can serve remotely"} onChange={(x) => f.set("will_attend", x === "Yes")} />
                 </Field>
-                <Field label="Can you attend the counsellors' briefing on Dec 25?">
-                  <Chips options={["Yes", "No"] as const} value={v.training ? "Yes" : "No"} onChange={(x) => f.set("training", x === "Yes")} />
-                </Field>
+                {askBriefing && (
+                  <Field label={`Can you attend the counsellors' briefing on ${BRIEFING.short}?`} hint={`${BRIEFING.time}, ${BRIEFING.place}`} error={f.errors.briefing}>
+                    <Chips options={["Yes", "No"] as const} value={v.briefing === null ? null : v.briefing ? "Yes" : "No"} onChange={(x) => f.set("briefing", x === "Yes")} />
+                  </Field>
+                )}
               </>
             )}
             {f.step === 3 && (

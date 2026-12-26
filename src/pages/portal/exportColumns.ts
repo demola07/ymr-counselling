@@ -58,6 +58,8 @@ export const STAFF_EXPORT_COLUMNS: ExportColumn<StaffMember>[] = [
   { key: "specialties", label: "Specialties", value: (r) => r.specialties.join("; ") },
   { key: "editions", label: "Editions served", value: (r) => r.editions.join("; ") },
   { key: "will_attend", label: "Attending in person", value: (r) => (r.will_attend ? "Yes" : "No") },
+  { key: "nationality", label: "Nationality", value: (r) => r.nationality ?? "" },
+  { key: "attending_briefing", label: "Attending briefing", value: (r) => (r.attending_briefing == null ? "" : r.attending_briefing ? "Yes" : "No") },
 ];
 
 export const BATCH_EXPORT_COLUMNS: ExportColumn<MsgBatch>[] = [

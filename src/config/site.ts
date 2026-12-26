@@ -77,6 +77,10 @@ export const COUNSELLING_TOPICS = [
   "Other",
 ] as const;
 
+/** The counsellors' briefing. The join form asks about it until the end of that day (Lagos time), then stops. */
+export const BRIEFING = { day: "December 26", short: "Dec 26", time: "2pm", place: "Old Auditorium", over: "2026-12-27T00:00:00+01:00" };
+export const briefingIsAhead = (now = Date.now()) => now < Date.parse(BRIEFING.over);
+
 export const NIGERIAN_STATES = [
   "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta",
   "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi",
