@@ -14,6 +14,7 @@ import { useInvalidate, useSettings } from "@/hooks/queries";
 import { fmtNum } from "@/lib/format";
 import { uid } from "@/lib/rng";
 import { cn } from "@/lib/utils";
+import { isEmail } from "@/pages/public/useStepForm";
 import type { AgeGroup, ExtractedForm, Gender } from "@/types";
 
 /** Convert cards. Counselling requests are added on the Counsellees page. */
@@ -34,6 +35,12 @@ const FIELDS: { key: string; label: string; type?: "select" | "bool"; options?: 
 
 /** A form worth saving: someone typed or read at least a name or a phone number. */
 const hasData = (x: ExtractedForm) => !!(String(x.fields.name ?? "").trim() || String(x.fields.phone_number ?? "").trim());
+
+/** Something is in the email box, but it isn't a full address. The card still saves, without the email. */
+const badEmail = (x: ExtractedForm) => {
+  const email = String(x.fields.email ?? "").trim();
+  return !!email && !isEmail(email);
+};
 
 export default function Capture() {
   const { user } = useAuth();
@@ -128,7 +135,12 @@ export default function Capture() {
       // One request per 200 forms, one line each in the activity log
       for (let i = 0; i < converts.length; i += 200) await api.converts.createMany(converts.slice(i, i + 200), user!.name);
       await invalidate();
-      toast.success(`Saved ${fmtNum(which.length)} convert${which.length === 1 ? "" : "s"} to YMR ${year}`, heldBack ? { description: `${fmtNum(heldBack)} possible duplicate${heldBack === 1 ? " is" : "s are"} left for you to check.` } : undefined);
+      const noEmail = which.filter(badEmail).length;
+      const extra = [
+        noEmail ? `${fmtNum(noEmail)} saved without an email, because it wasn't a full address.` : "",
+        heldBack ? `${fmtNum(heldBack)} possible duplicate${heldBack === 1 ? " is" : "s are"} left for you to check.` : "",
+      ].filter(Boolean).join(" ");
+      toast.success(`Saved ${fmtNum(which.length)} convert${which.length === 1 ? "" : "s"} to YMR ${year}`, extra ? { description: extra } : undefined);
       const done = new Set(which.map((x) => x.id));
       which.forEach((a) => a.previewUrl && URL.revokeObjectURL(a.previewUrl));
       setItems((xs) => xs.filter((x) => !done.has(x.id)));
@@ -270,7 +282,8 @@ export default function Capture() {
 
 function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChange: (p: Partial<ExtractedForm>) => void; onRemove: () => void }) {
   const reading = item.status === "reading" || item.status === "queued";
-  const low = Object.entries(item.confidence).filter(([, c]) => c < 0.8).length;
+  const emailWrong = badEmail(item);
+  const low = Object.entries(item.confidence).filter(([k, c]) => c < 0.8 && !(k === "email" && emailWrong)).length + (emailWrong ? 1 : 0);
   const set = (k: string, v: unknown) => onChange({ fields: { ...item.fields, [k]: v }, confidence: { ...item.confidence, [k]: 1 } });
 
   return (
@@ -344,7 +357,8 @@ function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChang
               {FIELDS.map((f) => {
                 const v = (item.fields as Record<string, unknown>)[f.key];
                 const c = item.confidence[f.key];
-                const unsure = c !== undefined && c < 0.8;
+                const wrong = f.key === "email" && emailWrong;
+                const unsure = wrong || (c !== undefined && c < 0.8);
                 const cls = cn(
                   "h-9 w-full rounded-lg border bg-background px-2.5 text-[13px] outline-none focus:border-ember/60",
                   unsure && "border-status-warning/70 bg-status-warning/5",
@@ -353,7 +367,7 @@ function ReviewCard({ item, onChange, onRemove }: { item: ExtractedForm; onChang
                   <label key={f.key} className={cn("space-y-1", f.wide && "col-span-2")}>
                     <span className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
                       {f.label}
-                      {unsure && <span className="text-amber-600 dark:text-status-warning">{Math.round(c! * 100)}% sure</span>}
+                      {unsure && <span className="text-amber-600 dark:text-status-warning">{wrong ? "Not a full email" : `${Math.round(c! * 100)}% sure`}</span>}
                     </span>
                     {f.type === "select" ? (
                       <select className={cls} value={String(v ?? "")} onChange={(e) => set(f.key, e.target.value || null)} disabled={item.status === "approved"}>
