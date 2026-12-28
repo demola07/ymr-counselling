@@ -215,7 +215,7 @@ export default function Capture() {
               <Keyboard className="mr-1.5 h-4 w-4" /> Type one in
             </Button>
           </div>
-          <input ref={input} type="file" accept="image/*,application/pdf" capture="environment" multiple hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
+          <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => e.target.files && addFiles(e.target.files)} />
         </div>
       </div>
       )}
