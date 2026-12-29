@@ -1,18 +1,20 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, Check, CheckCheck, FileImage, Keyboard, Loader2, PowerOff, RotateCcw, ScanLine, Send, Trash2, UploadCloud, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useBlocker } from "react-router-dom";
 import { toast } from "sonner";
 import { useAuth } from "@/auth/AuthProvider";
 import { can } from "@/auth/permissions";
 import { PageHeader, Panel } from "@/components/portal/kit";
-import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { AGE_GROUPS, NIGERIAN_STATES } from "@/config/site";
 import { useEdition } from "@/context/EditionContext";
 import { api, ApiError, type NewConvert } from "@/data/api";
 import { useInvalidate, useSettings } from "@/hooks/queries";
 import { fmtNum } from "@/lib/format";
 import { uid } from "@/lib/rng";
+import { unsavedCards, unsavedCardsText, unsavedCardsTitle } from "@/lib/unsavedCards";
 import { cn } from "@/lib/utils";
 import { isEmail } from "@/pages/public/useStepForm";
 import type { AgeGroup, ExtractedForm, Gender } from "@/types";
@@ -103,6 +105,24 @@ export default function Capture() {
   // except possible duplicates nobody has approved yet
   const submittable = items.filter((x) => (x.status === "approved" || ((x.status === "ready" || x.status === "error") && !x.duplicateOf)) && hasData(x));
   const heldBack = items.filter((x) => x.status === "ready" && x.duplicateOf).length;
+
+  // Cards live only on this page until they're saved, so ask before anything that would lose them
+  const unsaved = items.filter((x) => x.fileName !== "Typed in" || hasData(x)).length;
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => unsavedCards.count > 0 && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    unsavedCards.count = unsaved;
+    if (!unsaved) return;
+    // Refreshing or closing the tab: the browser shows its own message
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      unsavedCards.count = 0;
+      window.removeEventListener("beforeunload", warn);
+    };
+  }, [unsaved]);
 
   const save = async (which: ExtractedForm[]) => {
     if (!which.length) return;
@@ -227,6 +247,11 @@ export default function Capture() {
             <span className="text-muted-foreground">
               {fmtNum(items.filter((x) => x.status === "reading" || x.status === "queued").length)} reading · {fmtNum(ready.length)} to review · {fmtNum(approved.length)} approved
             </span>
+            {unsaved > 0 && (
+              <span className="mt-0.5 flex items-center gap-1.5 font-medium text-ember-text">
+                <AlertTriangle className="h-4 w-4 shrink-0" /> Not saved yet. Keep this page open until you submit.
+              </span>
+            )}
           </p>
           <div className="ml-auto flex gap-2">
             {ready.length > 0 && (
@@ -276,6 +301,23 @@ export default function Capture() {
           </ol>
         </Panel>
       )}
+
+      <AlertDialog open={blocker.state === "blocked"}>
+        <AlertDialogContent onEscapeKeyDown={() => blocker.reset?.()}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{unsavedCardsTitle(unsaved)}</AlertDialogTitle>
+            <AlertDialogDescription>{unsavedCardsText(unsaved)}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction className={cn(buttonVariants({ variant: "outline" }), "mt-2 text-foreground sm:mt-0")} onClick={() => blocker.proceed?.()}>
+              Leave without saving
+            </AlertDialogAction>
+            <AlertDialogCancel className={cn(buttonVariants(), "mt-0")} onClick={() => blocker.reset?.()}>
+              Stay here
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

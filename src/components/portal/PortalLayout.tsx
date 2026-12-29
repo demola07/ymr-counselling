@@ -14,6 +14,7 @@ import { CURRENT_YEAR, ordinal } from "@/config/editions";
 import { useEdition } from "@/context/EditionContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useConverts, useCounsellees } from "@/hooks/queries";
+import { unsavedCards, unsavedCardsText, unsavedCardsTitle } from "@/lib/unsavedCards";
 import { cn } from "@/lib/utils";
 import { DataAssistant } from "./DataAssistant";
 import { Avatar, Kbd } from "./kit";
@@ -296,6 +297,9 @@ export function PortalLayout() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onSelect={() => {
+                      const n = unsavedCards.count;
+                      if (n && !window.confirm(`${unsavedCardsTitle(n)}. ${unsavedCardsText(n)}`)) return;
+                      unsavedCards.count = 0;
                       logout();
                       nav("/login");
                     }}
