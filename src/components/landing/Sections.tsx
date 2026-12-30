@@ -20,7 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Reveal } from "@/components/brand/Reveal";
-import { Countdown, useCountdown } from "@/components/brand/Countdown";
+import { Countdown, useCountdown, useEventOver } from "@/components/brand/Countdown";
 import { Embers } from "@/components/brand/Embers";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { EDITIONS } from "@/config/editions";
@@ -51,6 +51,7 @@ const DOORS = [
     eyebrow: "For anyone",
     title: "Book a counselling session",
     body: "Relationships, purpose, grief, fear, faith — bring it. Meet a counsellor in person at the retreat, on a call, or on WhatsApp.",
+    bodyAfter: "Relationships, purpose, grief, fear, faith — bring it. Talk with a counsellor on a call or on WhatsApp.",
     cta: "Book a session",
     icon: HeartHandshake,
     image: "/site/expect-prayer.jpg",
@@ -69,6 +70,7 @@ const DOORS = [
     eyebrow: "Serve",
     title: "Join the counselling team",
     body: "Trained, prayerful and patient? Serve on the City Takers counselling & follow-up team this December.",
+    bodyAfter: "Trained, prayerful and patient? Help us follow up everyone who met Jesus or asked for help at City Takers.",
     cta: "Apply to serve",
     icon: HandHeart,
     image: "/site/expect-worship.jpg",
@@ -76,6 +78,7 @@ const DOORS = [
 ];
 
 export function Doors() {
+  const over = useEventOver();
   return (
     <section id="doors" className="relative scroll-mt-24 bg-canvas py-24 sm:py-32">
       <div className="container">
@@ -101,7 +104,7 @@ export function Doors() {
                   </span>
                   <p className="eyebrow text-brand/80">{d.eyebrow}</p>
                   <h3 className="mt-2 font-display text-2xl font-bold text-fg sm:text-3xl">{d.title}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-fg/70">{d.body}</p>
+                  <p className="mt-3 text-[15px] leading-relaxed text-fg/70">{over && d.bodyAfter ? d.bodyAfter : d.body}</p>
                   <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand">
                     {d.cta} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                   </span>
@@ -369,13 +372,14 @@ function Verse({ verse, fx, play, reduce }: { verse: VerseT; fx: Fx; play: boole
 
 /* ---------------- how it works as a city route ---------------- */
 const STOPS = [
-  { title: "Tell us", body: "Fill a short form online, or hand a paper card to any counsellor at the altar.", icon: MessageCircleHeart, time: "3 minutes" },
-  { title: "Get matched", body: "We pair you with a trained counsellor who understands what you're facing.", icon: UsersRound, time: "Same day" },
-  { title: "Meet & talk", body: "In person at the Counselling Tent, on a call, or on WhatsApp — your choice.", icon: CalendarHeart, time: "During YMR" },
+  { title: "Tell us", body: "Fill a short form online, or hand a paper card to any counsellor at the altar.", bodyAfter: "Fill a short form online. It goes straight to the counselling team.", icon: MessageCircleHeart, time: "3 minutes" },
+  { title: "Get matched", body: "We pair you with a trained counsellor who understands what you're facing.", icon: UsersRound, time: "Same day", timeAfter: "Next" },
+  { title: "Meet & talk", body: "In person at the Counselling Tent, on a call, or on WhatsApp — your choice.", bodyAfter: "On a call or on WhatsApp — your choice.", icon: CalendarHeart, time: "During YMR", timeAfter: "At a time that suits you" },
   { title: "Keep walking", body: "We check in after the retreat and connect you to a church family near you.", icon: HandHeart, time: "Weeks after" },
 ];
 
 export function Route() {
+  const over = useEventOver();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-120px" });
   return (
@@ -432,9 +436,9 @@ export function Route() {
                 </span>
                 {i < STOPS.length - 1 && <span className="absolute left-[34px] top-[70px] h-[calc(100%-30px)] w-0.5 bg-gradient-to-b from-gold/60 to-transparent lg:hidden" aria-hidden />}
                 <div>
-                  <p className="eyebrow text-brand/70">{s.time}</p>
+                  <p className="eyebrow text-brand/70">{over && s.timeAfter ? s.timeAfter : s.time}</p>
                   <h3 className="mt-2 font-display text-2xl font-bold">{s.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-fg/65">{s.body}</p>
+                  <p className="mt-2 text-[15px] leading-relaxed text-fg/65">{over && s.bodyAfter ? s.bodyAfter : s.body}</p>
                 </div>
               </motion.li>
             ))}
@@ -761,7 +765,7 @@ export function Moments() {
 
 /* ---------------- FAQ ---------------- */
 const FAQS = [
-  { q: "Is counselling only for people attending YMR in person?", a: "No. You can book a phone or WhatsApp session from anywhere. If you're at Redemption City, you can also walk into the Counselling Tent by the Old Auditorium during the retreat." },
+  { q: "Is counselling only for people attending YMR in person?", a: "No. You can book a phone or WhatsApp session from anywhere. If you're at Redemption City, you can also walk into the Counselling Tent by the Old Auditorium during the retreat.", aAfter: "No. Anyone can ask for counselling, from anywhere. We'll talk with you on a call or on WhatsApp." },
   { q: "Who will see what I write?", a: "Only the counsellor assigned to you and the counselling team lead. We never share your details outside the team, and you can ask us to delete your information at any time." },
   { q: "Who are the counsellors?", a: "Pastors, ministers and trained volunteers from the YMR family who are screened, briefed and prayed over before the retreat. Some are certified professional counsellors." },
   { q: "I gave my life to Christ. What happens next?", a: "Register as a new believer. Within a few days a follow-up counsellor will reach out to pray with you, share a simple first-steps plan and help you find a church family near you." },
@@ -770,6 +774,7 @@ const FAQS = [
 ];
 
 export function Faq() {
+  const over = useEventOver();
   return (
     <section id="faq" className="scroll-mt-24 bg-canvas-2 py-24 sm:py-32">
       <div className="container grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
@@ -785,7 +790,7 @@ export function Faq() {
             {FAQS.map((f, i) => (
               <AccordionItem key={f.q} value={`f${i}`} className="border-0">
                 <AccordionTrigger className="py-6 text-left text-lg font-semibold hover:text-brand hover:no-underline">{f.q}</AccordionTrigger>
-                <AccordionContent className="pb-6 text-base leading-relaxed text-fg/65">{f.a}</AccordionContent>
+                <AccordionContent className="pb-6 text-base leading-relaxed text-fg/65">{over && f.aAfter ? f.aAfter : f.a}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
@@ -804,7 +809,7 @@ export function Venue() {
       <div className="container relative">
         <div className="grid items-center gap-10 overflow-hidden rounded-[2rem] border border-gold/25 bg-gradient-to-br from-fg/[0.06] to-fg/[0.01] p-8 sm:p-12 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <p className="eyebrow text-ember-text">See you in the city</p>
+            <p className="eyebrow text-ember-text">{phase === "after" ? "Take your city" : "See you in the city"}</p>
             <h2 className="mt-4 font-display text-4xl font-black leading-[0.95] sm:text-6xl">
               Your city.
               <br />
@@ -819,9 +824,11 @@ export function Venue() {
               <Link to="/counselling" className="btn-ember">
                 Book counselling <ArrowRight className="h-4 w-4" />
               </Link>
-              <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="btn-ghost-gold">
-                <MapPin className="h-4 w-4" /> Directions <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+              {phase !== "after" && (
+                <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="btn-ghost-gold">
+                  <MapPin className="h-4 w-4" /> Directions <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
             </div>
           </div>
           <div className="flex flex-col items-center gap-6 lg:items-end">

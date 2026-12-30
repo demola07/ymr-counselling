@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
 import { DENOMINATION_ALIASES } from "@/config/churches";
 import { COUNTRY_ALIASES } from "@/config/countries";
+import { eventIsOver } from "@/config/editions";
 import { BRIEFING, briefingIsAhead, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { Link } from "react-router-dom";
 import { ApiError, api } from "@/data/api";
@@ -52,6 +53,8 @@ const CHURCHES = DENOMINATIONS.filter((d) => d !== "I don't attend a church yet"
 export default function JoinTeam() {
   // Decided once, so the question can't vanish while someone is filling the form
   const [askBriefing] = useState(() => briefingIsAhead());
+  const [over] = useState(() => eventIsOver());
+  const notThere = over ? "No" : "No — I can serve remotely";
   const f = useStepForm<V>(
     { name: "", email: "", phone_number: "", gender: "", nationality: "Nigeria", state: "", denomination: "", years_of_experience: "", has_certification: false, specialties: [], specialty_other: "", will_attend: true, briefing: null, password: "", confirm: "" },
     [
@@ -197,8 +200,8 @@ export default function JoinTeam() {
             {f.step === 2 && (
               <>
                 <h2 className="font-display text-3xl font-bold">Availability</h2>
-                <Field label="Will you be at YMR 2026 in person (Dec 26 – 30)?">
-                  <Chips options={["Yes", "No — I can serve remotely"] as const} value={v.will_attend ? "Yes" : "No — I can serve remotely"} onChange={(x) => f.set("will_attend", x === "Yes")} />
+                <Field label={over ? "Were you at YMR 2026 in person (Dec 26 – 30)?" : "Will you be at YMR 2026 in person (Dec 26 – 30)?"}>
+                  <Chips options={["Yes", notThere]} value={v.will_attend ? "Yes" : notThere} onChange={(x) => f.set("will_attend", x === "Yes")} />
                 </Field>
                 {askBriefing && (
                   <Field label={`Can you attend the counsellors' briefing on ${BRIEFING.short}?`} hint={`${BRIEFING.time}, ${BRIEFING.place}`} error={f.errors.briefing}>

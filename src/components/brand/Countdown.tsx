@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { CURRENT_YEAR, DAY_ONE_START, EVENT_DAYS, EVENT_END, EVENT_START } from "@/config/editions";
+import { CURRENT_YEAR, DAY_ONE_START, EVENT_DAYS, EVENT_END, EVENT_START, eventIsOver } from "@/config/editions";
 import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,16 @@ export function useCountdown() {
   const day = Math.floor((now - DAY_ONE_START.getTime()) / 86400_000) + 1;
   const left = parts(EVENT_START.getTime() - now);
   return { phase, ...left, timeLeft: timeLeft(left), dayOfEvent: Math.min(EVENT_DAYS, Math.max(1, day)) } as const;
+}
+
+/** True once the retreat has closed. Re-renders only at that moment, unlike useCountdown. */
+export function useEventOver() {
+  const [over, setOver] = useState(() => eventIsOver());
+  useEffect(() => {
+    const t = setInterval(() => setOver(eventIsOver()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return over;
 }
 
 export function Countdown({ className, size = "lg" }: { className?: string; size?: "sm" | "lg" }) {

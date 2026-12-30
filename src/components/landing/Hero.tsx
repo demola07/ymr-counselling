@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown, HeartHandshake, MapPin, Sparkles } from "lucide-react";
+import { useEventOver } from "@/components/brand/Countdown";
 import { Embers } from "@/components/brand/Embers";
 import { YmrTenLogo } from "@/components/brand/Logo";
 import { NationsBurst } from "@/components/brand/NationsBurst";
@@ -11,6 +12,7 @@ import { SITE } from "@/config/site";
 const ease = [0.2, 0.7, 0.2, 1] as const;
 
 export function Hero() {
+  const over = useEventOver();
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
@@ -69,7 +71,7 @@ export function Hero() {
           transition={{ delay: 0.9, duration: 0.8, ease }}
           className="mt-7 max-w-xl text-balance text-lg leading-relaxed text-fg/80 sm:text-xl"
         >
-          You don't have to carry it alone. Whatever you're bringing into YMR this year, a trained counsellor is ready to listen, pray and walk the road with you.
+          You don't have to carry it alone. Whatever you're {over ? "going through" : "bringing into YMR this year"}, a trained counsellor is ready to listen, pray and walk the road with you.
         </motion.p>
 
         <motion.div

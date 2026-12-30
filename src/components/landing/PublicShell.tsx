@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { BrandLockup, YmrTenLogo } from "@/components/brand/Logo";
-import { useCountdown } from "@/components/brand/Countdown";
+import { useCountdown, useEventOver } from "@/components/brand/Countdown";
 import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/brand/ThemeToggle";
@@ -146,6 +146,7 @@ export function PublicNav() {
 }
 
 export function PublicFooter() {
+  const over = useEventOver();
   return (
     <footer className="relative border-t border-fg/5 bg-canvas-2 text-fg/70">
       <div className="container grid gap-12 py-16 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
@@ -169,7 +170,7 @@ export function PublicFooter() {
           <ul className="space-y-2.5 text-sm">
             <li>{SITE.dates}</li>
             <li>{SITE.venue}</li>
-            <li><a className="hover:text-fg" href={SITE.registerUrl} target="_blank" rel="noreferrer">Register ↗</a></li>
+            {!over && <li><a className="hover:text-fg" href={SITE.registerUrl} target="_blank" rel="noreferrer">Register ↗</a></li>}
             <li><a className="hover:text-fg" href={SITE.mainSite} target="_blank" rel="noreferrer">ymrglobal.org ↗</a></li>
           </ul>
         </div>

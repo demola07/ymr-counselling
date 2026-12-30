@@ -3,6 +3,7 @@ import { Lock } from "lucide-react";
 import { Chips, Field, FormShell, NavButtons, SearchSelect, StepPanel, Stepper, SuccessCard, inputCls } from "@/components/forms/FormKit";
 import { COUNTRY_ALIASES } from "@/config/countries";
 import { DENOMINATION_ALIASES } from "@/config/churches";
+import { eventIsOver } from "@/config/editions";
 import { AGE_GROUPS, COUNSELLING_TOPICS, COUNTRIES, DENOMINATIONS, NIGERIAN_STATES } from "@/config/site";
 import { toast } from "sonner";
 import { ApiError, api, type PublicCounsellingResult } from "@/data/api";
@@ -33,8 +34,11 @@ type V = {
 const REASON_MAX = 5000;
 
 export default function Counselling() {
+  // Decided once, so the choices can't change while someone is filling the form
+  const [over] = useState(() => eventIsOver());
+  const modes = over ? MODES.filter((m) => m !== "In person at YMR") : MODES;
   const f = useStepForm<V>(
-    { name: "", gender: "", age_group: "", phone_number: "", email: "", country: "Nigeria", state: "", address: "", denomination: "", occupation: "", is_student: false, topics: [], topic_other: "", counselling_reason: "", preferred_mode: "In person at YMR" },
+    { name: "", gender: "", age_group: "", phone_number: "", email: "", country: "Nigeria", state: "", address: "", denomination: "", occupation: "", is_student: false, topics: [], topic_other: "", counselling_reason: "", preferred_mode: over ? "WhatsApp" : "In person at YMR" },
     [
       (v) => ({
         name: v.name.trim().split(/\s+/).length < 2 ? "Please enter your first and last name" : undefined,
@@ -108,7 +112,7 @@ export default function Counselling() {
       {done ? (
         <SuccessCard title="We've got you." reference={done.reference}>
           <p>Thank you, {done.first_name}. We will be in touch.</p>
-          <p className="text-sm">You can also come to the counselling stand at the Old Auditorium during counselling hours. Mention your reference when you do.</p>
+          {!eventIsOver() && <p className="text-sm">You can also come to the counselling stand at the Old Auditorium during counselling hours. Mention your reference when you do.</p>}
         </SuccessCard>
       ) : (
         <form onSubmit={submit} noValidate>
@@ -200,8 +204,8 @@ export default function Counselling() {
                     maxLength={REASON_MAX}
                   />
                 </Field>
-                <Field label="How would you like to meet?">
-                  <Chips options={MODES} value={v.preferred_mode} onChange={(x) => f.set("preferred_mode", x as V["preferred_mode"])} />
+                <Field label={over ? "How should we reach you?" : "How would you like to meet?"}>
+                  <Chips options={modes} value={v.preferred_mode} onChange={(x) => f.set("preferred_mode", x as V["preferred_mode"])} />
                 </Field>
               </>
             )}
