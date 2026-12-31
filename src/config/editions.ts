@@ -22,6 +22,9 @@ export const CURRENT_YEAR = 2026;
 export const CURRENT_EDITION = EDITIONS.find((e) => e.year === CURRENT_YEAR)!;
 export const DATA_EDITIONS = EDITIONS.filter((e) => e.hasData).sort((a, b) => b.year - a.year);
 
+/** The next retreat, teased on the home page once this one closes. Move it into EDITIONS when that year opens. */
+export const NEXT_EDITION = { year: 2027, theme: "Giant Slayers", dates: "Dec 26 – 30, 2027", flyer: "/editions/ymr-2027-giant-slayers.jpg" };
+
 export const editionByYear = (year: number) => EDITIONS.find((e) => e.year === year);
 
 /** Event start in West Africa Time (UTC+1). */

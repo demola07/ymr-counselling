@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { CURRENT_YEAR, DAY_ONE_START, EVENT_DAYS, EVENT_END, EVENT_START, eventIsOver } from "@/config/editions";
+import { CURRENT_YEAR, DAY_ONE_START, EVENT_DAYS, EVENT_END, EVENT_START, NEXT_EDITION, eventIsOver } from "@/config/editions";
 import { SITE } from "@/config/site";
 import { cn } from "@/lib/utils";
 
@@ -65,14 +65,26 @@ export function Countdown({ className, size = "lg" }: { className?: string; size
     );
   if (c.phase === "after")
     return size === "lg" ? (
-      <div className={cn("glass max-w-sm rounded-2xl px-6 py-5 text-center lg:text-right", className)}>
-        <p className="eyebrow text-ember-text">YMR {CURRENT_YEAR} is a wrap</p>
-        <p className="mt-2 font-display text-3xl font-black leading-tight">
-          See you at <span className="text-metal">YMR {CURRENT_YEAR + 1}</span>
-        </p>
-        <Link to="/counselling" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
-          Still need to talk? Request counselling <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+      <div className={cn("glass w-full max-w-sm overflow-hidden rounded-2xl text-center", className)}>
+        <div className="px-6 pb-4 pt-5">
+          <p className="eyebrow text-ember-text">YMR {CURRENT_YEAR} is a wrap</p>
+          <p className="mt-2 font-display text-3xl font-black leading-tight">
+            See you at <span className="text-metal">YMR {NEXT_EDITION.year}</span>
+          </p>
+        </div>
+        <img
+          src={NEXT_EDITION.flyer}
+          alt={`YMR ${NEXT_EDITION.year}: ${NEXT_EDITION.theme}, ${NEXT_EDITION.dates}`}
+          width={864}
+          height={1080}
+          loading="lazy"
+          className="h-auto w-full"
+        />
+        <div className="px-6 py-4">
+          <Link to="/counselling" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline">
+            Still need to talk? Request counselling <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     ) : null;
   const units = [
