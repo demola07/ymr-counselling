@@ -482,7 +482,7 @@ export function Settings() {
             </div>
           </Panel>
 
-          <div className={cn("sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 px-4 py-3 backdrop-blur", dirty && "border-ember/60")}>
+          <div className={cn("sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-2xl border bg-background/95 px-4 py-3 backdrop-blur", dirty && "border-ember/60")}>
             <p className="text-sm text-muted-foreground">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
             <div className="ml-auto flex gap-2">
               <Button variant="outline" size="sm" disabled={!dirty || saving} onClick={() => setDraft(null)}>

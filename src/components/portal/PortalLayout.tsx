@@ -184,7 +184,7 @@ function GlobalSearch({ open, setOpen }: { open: boolean; setOpen: (o: boolean) 
 }
 
 export function PortalLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, can } = useAuth();
   const { theme, toggle } = useTheme();
   const { isCurrent, year } = useEdition();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -318,7 +318,8 @@ export function PortalLayout() {
           )}
         </header>
 
-        <main className="px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        {/* Room under the page so "Ask the data" never covers the last row or the page controls */}
+        <main className={cn("px-4 py-6 sm:px-6 sm:py-8 lg:px-8", can("assistant:use") && "pb-24 sm:pb-24")}>
           <Suspense fallback={<FlameLoader className="min-h-[50vh]" />}>
             <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
               <Outlet />
