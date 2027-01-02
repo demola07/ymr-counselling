@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
@@ -6,38 +6,40 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { RequireAuth } from "@/auth/RequireAuth";
 import { FlameLoader } from "@/components/brand/FlameLoader";
+import { PageError } from "@/components/brand/PageError";
 import { PortalLayout } from "@/components/portal/PortalLayout";
 import { EditionProvider } from "@/context/EditionContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import Home from "@/pages/public/Home";
 import { IS_PRELAUNCH } from "@/config/launch";
 import { FEATURES } from "@/config/features";
+import { lazyPage } from "@/lib/lazyPage";
 import { ComingSoon } from "@/components/portal/ComingSoon";
 
-const Counselling = lazy(() => import("@/pages/public/Counselling"));
-const NewBeliever = lazy(() => import("@/pages/public/NewBeliever"));
-const JoinTeam = lazy(() => import("@/pages/public/JoinTeam"));
-const Login = lazy(() => import("@/pages/public/Login"));
-const ForgotPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.ForgotPassword })));
-const SetupPassword = lazy(() => import("@/pages/public/Login").then((m) => ({ default: m.SetupPassword })));
-const NotFound = lazy(() => import("@/pages/public/NotFound"));
+const Counselling = lazyPage(() => import("@/pages/public/Counselling"));
+const NewBeliever = lazyPage(() => import("@/pages/public/NewBeliever"));
+const JoinTeam = lazyPage(() => import("@/pages/public/JoinTeam"));
+const Login = lazyPage(() => import("@/pages/public/Login"));
+const ForgotPassword = lazyPage(() => import("@/pages/public/Login").then((m) => ({ default: m.ForgotPassword })));
+const SetupPassword = lazyPage(() => import("@/pages/public/Login").then((m) => ({ default: m.SetupPassword })));
+const NotFound = lazyPage(() => import("@/pages/public/NotFound"));
 // Printable card: local development only (used to export the print files), never on the live site
-const PrintConvertCard = import.meta.env.DEV ? lazy(() => import("@/pages/public/PrintConvertCard")) : null;
-const Prelaunch = lazy(() => import("@/pages/public/Prelaunch"));
+const PrintConvertCard = import.meta.env.DEV ? lazyPage(() => import("@/pages/public/PrintConvertCard")) : null;
+const Prelaunch = lazyPage(() => import("@/pages/public/Prelaunch"));
 
-const Overview = lazy(() => import("@/pages/portal/Overview"));
-const Capture = lazy(() => import("@/pages/portal/Capture"));
-const Converts = lazy(() => import("@/pages/portal/Converts"));
-const Counsellees = lazy(() => import("@/pages/portal/Counsellees"));
-const Team = lazy(() => import("@/pages/portal/Team"));
-const Analytics = lazy(() => import("@/pages/portal/Analytics"));
-const Notifications = lazy(() => import("@/pages/portal/Notifications"));
-const Exports = lazy(() => import("@/pages/portal/Exports"));
-const Access = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Access })));
-const Editions = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Editions })));
-const ActivityLog = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.ActivityLog })));
-const Profile = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Profile })));
-const Settings = lazy(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Settings })));
+const Overview = lazyPage(() => import("@/pages/portal/Overview"));
+const Capture = lazyPage(() => import("@/pages/portal/Capture"));
+const Converts = lazyPage(() => import("@/pages/portal/Converts"));
+const Counsellees = lazyPage(() => import("@/pages/portal/Counsellees"));
+const Team = lazyPage(() => import("@/pages/portal/Team"));
+const Analytics = lazyPage(() => import("@/pages/portal/Analytics"));
+const Notifications = lazyPage(() => import("@/pages/portal/Notifications"));
+const Exports = lazyPage(() => import("@/pages/portal/Exports"));
+const Access = lazyPage(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Access })));
+const Editions = lazyPage(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Editions })));
+const ActivityLog = lazyPage(() => import("@/pages/portal/Admin").then((m) => ({ default: m.ActivityLog })));
+const Profile = lazyPage(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Profile })));
+const Settings = lazyPage(() => import("@/pages/portal/Admin").then((m) => ({ default: m.Settings })));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, refetchOnWindowFocus: false, retry: 1 } },
@@ -100,7 +102,7 @@ function Site() {
 }
 
 // A data router, so a page can ask before someone leaves it (AI Capture does, for unsaved cards)
-const router = createBrowserRouter([{ path: "*", element: <Site /> }]);
+const router = createBrowserRouter([{ path: "*", element: <Site />, errorElement: <PageError /> }]);
 
 export default function App() {
   return (
